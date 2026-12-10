@@ -1,0 +1,36 @@
+{
+  "name": "bitstag",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "test": "vitest run --project unit",
+    "test:db": "vitest run --project db",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:test:local": "bash scripts/test-db-local.sh",
+    "import:students": "node scripts/import-student-directory.mts"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "pg": "^8.23.1",
+    "supabase": "^2.67.0",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

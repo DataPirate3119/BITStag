@@ -1,0 +1,89 @@
+# BITStag setup: what has to be done by hand
+
+Phase 0 ships code only. Nothing below has been created yet; each step needs
+the owner's accounts. Do them in order.
+
+## 1. Supabase projects (three, all in Mumbai)
+
+1. Create a Supabase organisation, then three projects in region
+   **South Asia (Mumbai) `ap-south-1`**: `bitstag-dev`, `bitstag-staging`,
+   `bitstag-prod`. Save each database password in a password manager.
+2. In each project: Database → Backups. Daily backups are on for every paid
+   plan; on the free plan, export with `supabase db dump` on a schedule (see
+   the runbook in the README). Turn on Point-in-Time Recovery for production
+   when the project moves to a paid plan.
+3. Apply the schema with the "Deploy database migrations" workflow (below) or
+   locally: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+4. Make yourself admin once you have signed in for the first time:
+   `insert into public.user_roles (user_id, role) select id, 'admin' from auth.users where email = '<your email>';`
+   (SQL editor of that project, one time only. Further role changes go through the admin area.)
+
+## 2. Google sign-in
+
+1. Google Cloud console → a new project "BITStag" → OAuth consent screen:
+   type **External** (no Workspace admin approval needed), app name BITStag,
+   support email = your BITS address, scopes `openid`, `email`, `profile`.
+2. Credentials → OAuth client ID → Web application. Authorised redirect URIs:
+   `https://<project-ref>.supabase.co/auth/v1/callback` for each of the three
+   projects, plus `http://127.0.0.1:54321/auth/v1/callback` for local.
+3. Supabase → Authentication → Providers → Google: paste client ID and secret
+   (each project). Turn **off** email sign-up. Set Site URL to the app's URL and
+   add `<app url>/auth/callback` to Redirect URLs.
+4. The domain restriction (`pilani.bits-pilani.ac.in`) is enforced by the
+   database trigger `private.enforce_auth_email_domain`, so a Google account
+   from any other domain cannot create an account even if the UI is bypassed.
+
+## 3. Vercel (hosting)
+
+1. Import `DataPirate3119/BITStag` into Vercel (Hobby plan). Framework: Next.js.
+   `vercel.json` pins functions to Mumbai (`bom1`), next to the database.
+2. Environment variables (Settings → Environment Variables):
+
+   | Variable | Production | Preview | Development |
+   | --- | --- | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | prod project URL | staging URL | dev URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | prod anon key | staging anon key | dev anon key |
+   | `NEXT_PUBLIC_APP_ENV` | `production` | `staging` | `development` |
+   | `SUPABASE_SERVICE_ROLE_KEY` (later phases, server only) | prod | staging | dev |
+
+   Every pull request gets a preview deployment against **staging**. Merges to
+   `main` deploy production. A separate `staging` branch (optional) can get its
+   own domain under Settings → Domains.
+3. Never put the service-role key in a `NEXT_PUBLIC_` variable.
+
+## 4. Deploying migrations from GitHub
+
+Repo → Settings → Environments: create `staging` and `production` (add
+yourself as a required reviewer on production). In each, add secrets:
+`SUPABASE_ACCESS_TOKEN` (Supabase account → Access tokens),
+`SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`. Then Actions → "Deploy database
+migrations" → Run workflow.
+
+## 5. Student ID verification list
+
+The email-to-ID lists are personal data. They are never committed (the
+`.gitignore` blocks `student-data/` and `*-emails.csv`). To load them into a
+project's private table:
+
+```bash
+# Dry run: checks the file and prints counts only
+npm run import:students -- /path/to/2026-batch-emails.csv --dry-run
+# Import (direct connection string from Supabase → Connect → "Direct connection")
+DATABASE_URL='postgresql://postgres:<password>@db.<ref>.supabase.co:5432/postgres' \
+  npm run import:students -- /path/to/2026-batch-emails.csv
+```
+
+The CSV needs `email` and `student_id` columns; other columns (names) are
+ignored. Load production and staging only with the real list; dev and local
+use the fictional 2099 accounts from `supabase/seed.sql`. For the 2022 to 2025
+mailing list, export it to CSV with the same two column names first.
+
+## 6. Later phases (listed here so nothing is forgotten)
+
+- **Web Push (Phase 6):** `npx web-push generate-vapid-keys`; put the public key
+  in `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and the private key in Supabase Edge
+  Function secrets as `VAPID_PRIVATE_KEY`.
+- **Sentry (confirmed in the brief):** create a project, then add `SENTRY_DSN`
+  to Vercel. The SDK is added with PII scrubbing when the first screens land.
+- **Custom domain:** add it in Vercel, then update Supabase Site URL and the
+  Google OAuth redirect list.
