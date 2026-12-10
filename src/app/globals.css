@@ -1,0 +1,95 @@
+/*
+ * BITStag design tokens: the confirmed "Desert sand" palette (brief section 15).
+ * Every text/background pair below meets WCAG AA. Components use the semantic
+ * tokens (--color-*), never raw hex values.
+ */
+:root {
+  color-scheme: light dark;
+
+  --color-ground: #f7efe3;
+  --color-surface: #ffffff;
+  --color-text: #2a1c12;
+  --color-muted: #6e5a48;
+  --color-primary: #b8461f;
+  --color-on-primary: #ffffff;
+  --color-support: #ecd3ae;
+  --color-on-support: #3b2614;
+  --color-accent: #0f6767;
+  --color-on-accent: #ffffff;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Motion: transforms and opacity only. Zeroed under reduced motion. */
+  --motion-fast: 150ms;
+  --motion-base: 260ms;
+  --motion-slow: 480ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-ground: #1b1410;
+    --color-surface: #2a201a;
+    --color-text: #f5e9db;
+    --color-muted: #c2ad98;
+    --color-primary: #e2774f;
+    --color-on-primary: #1b1410;
+    --color-support: #4a3524;
+    --color-on-support: #f5e9db;
+    --color-accent: #5cc2bd;
+    --color-on-accent: #0d1f1f;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--color-ground);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}

@@ -1,0 +1,35 @@
+name: Deploy database migrations
+
+# Applies committed migrations to staging or production. Production is never
+# changed from the Supabase dashboard. Run by hand from the Actions tab until
+# the secrets below exist (see docs/setup.md, "Deploying migrations").
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Which Supabase project to migrate
+        required: true
+        type: choice
+        options: [staging, production]
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    # GitHub environments hold per-project secrets; add a required reviewer on
+    # "production" so every production migration needs an approval.
+    environment: ${{ inputs.environment }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.67.0
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - run: supabase db push --dry-run
+      - run: supabase db push
