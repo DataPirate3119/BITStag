@@ -16,6 +16,7 @@ const HINTS: Record<string, string> = {
   wanted_language: "Please keep it friendly. Your post has a word we don't allow.",
   wanted_active_limit: "You can have 2 live Wanted posts at a time. Remove one first.",
   wanted_daily_limit: "You can post 5 Wanted posts a day. Try again tomorrow.",
+  wanted_interest_limit: "You can say you're interested 30 times a day. Try again tomorrow.",
 };
 
 function fail(error: { code?: string; hint?: string | null } | null): Result {

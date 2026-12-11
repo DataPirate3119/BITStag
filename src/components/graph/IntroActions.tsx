@@ -28,6 +28,9 @@ export function IntroActions({ id, mode, requesterName }: { id: string; mode: Mo
           <button type="button" className="btn btn-quiet btn-small" disabled={pending} onClick={() => run(() => passIntro(id, false))}>
             Decline
           </button>
+          <button type="button" className="btn btn-quiet btn-small" onClick={() => setReporting(true)}>
+            Report
+          </button>
         </>
       )}
       {mode === "answer" && (
