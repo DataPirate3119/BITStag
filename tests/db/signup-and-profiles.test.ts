@@ -80,32 +80,12 @@ describe("profiles RLS", () => {
     expect(await db.fails("delete from public.profiles where id = $1", [a])).toBe("42501");
   });
 
-  it("validates the Student ID format and lets it be set only once", async () => {
+  it("does not let users set their Student ID or onboarding timestamps directly", async () => {
     const a = await db.createUser();
     await db.as(a);
-    expect(await db.fails("update public.profiles set student_id = 'hello' where id = $1", [a])).toBe("22023");
-    expect(await db.fails("update public.profiles set student_id = '2026A7PS0123' where id = $1", [a])).toBe("22023");
-    await db.query("update public.profiles set student_id = '2026a7ps0123p' where id = $1", [a]);
-    const [row] = await db.query<{ student_id: string }>("select student_id from public.profiles where id = $1", [a]);
-    expect(row.student_id).toBe("2026A7PS0123P");
-    expect(await db.fails("update public.profiles set student_id = '2026A7PS0124P' where id = $1", [a])).toBe("42501");
-  });
-
-  it("accepts single degree, dual degree first year and dual degree IDs", async () => {
-    for (const sid of ["2026A7PS0123P", "2026B4PS0123P", "2026B4A70123P", "2025ADPS0603P"]) {
-      const u = await db.createUser();
-      await db.as(u);
-      await db.query("update public.profiles set student_id = $2 where id = $1", [u, sid]);
-    }
-  });
-
-  it("keeps Student IDs unique", async () => {
-    const a = await db.createUser();
-    const b = await db.createUser();
-    await db.as(a);
-    await db.query("update public.profiles set student_id = '2026A7PS0999P' where id = $1", [a]);
-    await db.as(b);
-    expect(await db.fails("update public.profiles set student_id = '2026A7PS0999P' where id = $1", [b])).toBe("23505");
+    expect(await db.fails("update public.profiles set student_id = '2026A7PS0123P' where id = $1", [a])).toBe("42501");
+    expect(await db.fails("update public.profiles set onboarded_at = now() where id = $1", [a])).toBe("42501");
+    expect(await db.fails("update public.profiles set consent_at = now() where id = $1", [a])).toBe("42501");
   });
 
   it("caps open-to chips at 5 and prompts at 3 short lines", async () => {

@@ -68,3 +68,6 @@ union all
 select id, '00000000-0000-4000-8000-000000000002'::uuid, 'member'::public.board_member_role from public.boards where lower(name) = 'coding club';
 insert into public.board_followers (board_id, user_id)
 select id, '00000000-0000-4000-8000-000000000005' from public.boards where lower(name) = 'coding club';
+
+-- Local and staging have no real student directory, so IDs are self-asserted there.
+update public.app_settings set value = '"self_asserted"' where key = 'id_verification_source';

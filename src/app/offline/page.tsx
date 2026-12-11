@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import styles from "../page.module.css";
+import styles from "./offline.module.css";
 
 export const metadata: Metadata = { title: "Offline" };
 
