@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/actions";
 import { NavLinks } from "./NavLinks";
@@ -17,7 +18,9 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
         </form>
       </header>
       <main className={styles.main}>{children}</main>
-      <NavLinks />
+      <Suspense fallback={<nav className={styles.nav} aria-label="Main" />}>
+        <NavLinks />
+      </Suspense>
     </div>
   );
 }

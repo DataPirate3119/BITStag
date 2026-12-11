@@ -4,7 +4,7 @@ Find and connect with anyone on the BITS Pilani campus. A mobile-first web app
 (installable PWA) on Next.js + Supabase. The full product brief lives outside
 the repo; this README covers how the code is organised and how to run it.
 
-**Status:** Phase 1 (Google sign-in, onboarding, profile editing, Student ID verification).
+**Status:** Phase 2 (visibility engine, profile view, search). Phases 0 and 1 are merged.
 
 ## Stack
 

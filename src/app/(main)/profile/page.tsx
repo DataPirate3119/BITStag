@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AffiliationEditor } from "@/components/profile/AffiliationEditor";
 import { BasicsForm } from "@/components/profile/BasicsForm";
@@ -51,6 +52,9 @@ async function Editor() {
       >
         <PhotoUploader userId={profile.id} hasPhoto={Boolean(profile.photo_path)} />
       </TagCard>
+      <p className={styles.sectionHint}>
+        <Link href={`/u/${profile.id}`}>See your profile as others see it</Link>
+      </p>
 
       <Section id="photo-visibility" title="Photo" vis={<VisibilityToggle field="photo" value={vis.photo} label="photo" />}>
         <p className={styles.sectionHint}>Your photo is resized and its location data removed before upload.</p>

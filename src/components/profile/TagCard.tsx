@@ -5,11 +5,12 @@ type Props = {
   photoUrl: string | null;
   branch: string | null;
   hostel: string | null;
-  verification: "self_asserted" | "verified" | "pending_review" | "mismatch";
+  /** Pass null to show no badge (other people only see the verified tick). */
+  verification: "self_asserted" | "verified" | "pending_review" | "mismatch" | null;
   children?: React.ReactNode;
 };
 
-const BADGE: Record<Props["verification"], { text: string; verified: boolean }> = {
+const BADGE: Record<NonNullable<Props["verification"]>, { text: string; verified: boolean }> = {
   verified: { text: "Verified student", verified: true },
   self_asserted: { text: "ID not verified", verified: false },
   pending_review: { text: "ID check in progress", verified: false },
@@ -17,12 +18,12 @@ const BADGE: Record<Props["verification"], { text: string; verified: boolean }> 
 };
 
 export function TagCard({ name, photoUrl, branch, hostel, verification, children }: Props) {
-  const initials = name
+  const initials = (name || "?")
     .split(/\s+/)
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
-  const badge = BADGE[verification];
+  const badge = verification ? BADGE[verification] : null;
   return (
     <section className={styles.tag} aria-label="Your BITStag">
       <div>
@@ -35,9 +36,11 @@ export function TagCard({ name, photoUrl, branch, hostel, verification, children
       <div>
         <div className={styles.tagName}>{name}</div>
         {(branch || hostel) && <div className={styles.tagMeta}>{[branch, hostel].filter(Boolean).join(", ")}</div>}
-        <span className={`${styles.badge} ${badge.verified ? styles.badgeVerified : styles.badgePending}`}>
-          {badge.text}
-        </span>
+        {badge && (
+          <span className={`${styles.badge} ${badge.verified ? styles.badgeVerified : styles.badgePending}`}>
+            {badge.text}
+          </span>
+        )}
       </div>
     </section>
   );
