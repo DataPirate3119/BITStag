@@ -3,4 +3,4 @@
  * matches the newest file in supabase/migrations, and /api/health compares it
  * with the database, so a deploy that is ahead of its database is caught.
  */
-export const EXPECTED_SCHEMA_VERSION = "20261223000100";
+export const EXPECTED_SCHEMA_VERSION = "20261224000100";

@@ -225,3 +225,27 @@ export function eventIcs(e: Pick<BoardEvent, "id" | "title" | "description" | "s
   ];
   return lines.join("\r\n") + "\r\n";
 }
+
+export type BoardChatChannel = "general" | "coordinators";
+
+export type BoardChatView = {
+  board: { id: string; name: string; short_name: string | null; type: BoardType };
+  channel: BoardChatChannel;
+  is_coordinator: boolean;
+  can_post: boolean;
+  announcement_only: boolean;
+  slow_mode: number;
+  muted_until: string | null;
+  notify: boolean;
+  members: { id: string; name: string; role: BoardMemberRole }[];
+  hidden: string[];
+  messages: { id: string; author_id: string | null; body: string; created_at: string }[];
+};
+
+export const SLOW_MODE_CHOICES: [number, string][] = [
+  [0, "Off"],
+  [10, "10 seconds"],
+  [30, "30 seconds"],
+  [60, "1 minute"],
+  [300, "5 minutes"],
+];

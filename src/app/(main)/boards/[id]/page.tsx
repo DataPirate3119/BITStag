@@ -63,10 +63,12 @@ async function Board({ params }: { params: PageProps<"/boards/[id]">["params"] }
     );
   }
   const coordinator = b.me.role === "founder" || b.me.role === "coordinator";
-  const [{ data: eventData }, { data: pinData }] = await Promise.all([
+  const [{ data: eventData }, { data: pinData }, { data: chatFlag }] = await Promise.all([
     supabase.rpc("board_events_list", { p_board: b.id, p_past: false, p_limit: 10 }),
     supabase.from("pinned_links").select("id, title, url, position").eq("board_id", b.id).order("position").order("created_at"),
+    supabase.from("feature_flags").select("enabled").eq("key", "board_chat"),
   ]);
+  const chatOn = Boolean(chatFlag?.[0]?.enabled) && b.me.role !== null && b.status === "active";
   const events = (eventData ?? []) as BoardEvent[];
   const pins = (pinData ?? []) as PinnedLink[];
   const people = [...b.coordinators, ...b.members];
@@ -97,6 +99,13 @@ async function Board({ params }: { params: PageProps<"/boards/[id]">["params"] }
       {b.description && <p className={styles.description}>{b.description}</p>}
       {b.status === "suspended" && <p className="error-text">This board is paused by the BITStag team.</p>}
 
+      {chatOn && (
+        <p style={{ margin: "var(--space-4) 0 0" }}>
+          <Link href={`/boards/${b.id}/chat`} className="btn btn-primary btn-small">
+            Open member chat
+          </Link>
+        </p>
+      )}
       <BoardControls board={b} />
 
       {pins.length > 0 && (

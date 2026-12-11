@@ -140,6 +140,17 @@ export function render(job: PushJob): PushMessage {
       return { title: "Board key disabled", body: "A board's secret key had too many wrong tries.", url: "/admin/boards", tag: "admin-key" };
     case "board_without_coordinator":
       return { title: "Board needs a coordinator", body: "A board lost its only coordinator.", url: "/admin", tag: "admin-board" };
+    case "board_chat": {
+      const board = typeof n.payload.board_name === "string" ? n.payload.board_name : "A board";
+      const id = typeof n.payload.board_id === "string" && /^[0-9a-f-]{36}$/.test(n.payload.board_id) ? n.payload.board_id : null;
+      const coords = n.payload.channel === "coordinators";
+      return {
+        title: board,
+        body: coords ? "New messages in the coordinators chat." : "New messages in the member chat.",
+        url: id ? `/boards/${id}/chat${coords ? "?c=coordinators" : ""}` : "/boards",
+        tag: `board-chat-${id ?? n.id}`,
+      };
+    }
     case "event_reminder":
     case "event_updated":
     case "event_cancelled": {

@@ -47,6 +47,11 @@ function describe(n: Item): { text: string; href: string } {
       return { text: `The secret key for ${String(n.payload.board_name ?? "a board")} had too many wrong tries and was disabled.`, href: "/admin/boards" };
     case "board_without_coordinator":
       return { text: "A board lost its only coordinator.", href: "/admin" };
+    case "board_chat":
+      return {
+        text: `New messages in the ${n.payload.channel === "coordinators" ? "coordinators" : "member"} chat of ${String(n.payload.board_name ?? "a board")}.`,
+        href: n.payload.board_id ? `/boards/${n.payload.board_id}/chat${n.payload.channel === "coordinators" ? "?c=coordinators" : ""}` : "/boards",
+      };
     case "event_reminder":
     case "event_updated":
     case "event_cancelled": {

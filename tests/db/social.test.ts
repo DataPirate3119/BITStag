@@ -127,7 +127,9 @@ describe("maintenance job", () => {
     await db.query("alter table public.checkins enable trigger checkins_stamp");
     await db.query("insert into public.intro_requests (requester_id, target_id, message, expires_at) values ($1, $2, 'hi', now() - interval '1 minute')", [a, b]);
     const [board] = await db.query<{ id: string }>("select id from public.boards limit 1");
-    await db.query("insert into public.board_chat_messages (board_id, channel, author_id, body, created_at) values ($1, 'general', $2, 'old', now() - interval '91 days')", [board.id, a]);
+    // The insert trigger stamps the real time, so age the row afterwards.
+    await db.query("insert into public.board_chat_messages (board_id, channel, author_id, body) values ($1, 'general', $2, 'old')", [board.id, a]);
+    await db.query("update public.board_chat_messages set created_at = now() - interval '91 days' where board_id = $1", [board.id]);
 
     const [res] = await db.query<{ r: Record<string, number> }>("select private.run_maintenance() as r");
     expect(res.r.checkins).toBe(1);
