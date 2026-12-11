@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
 
@@ -8,6 +9,11 @@ import { publicEnv } from "@/lib/env";
  * acting as the signed-in user (anon key + the user's session cookie).
  */
 export async function createClient() {
+  // Wait for the real request first. supabase-js reads the clock (Date.now)
+  // while loading the session; with Cache Components on, doing that before
+  // the request stage makes Next.js abort the read, every Supabase call then
+  // fails, and pages see "no profile" (the sign-in reload loop).
+  await connection();
   const cookieStore = await cookies();
   return createServerClient(publicEnv.supabaseUrl(), publicEnv.supabaseAnonKey(), {
     cookies: {
