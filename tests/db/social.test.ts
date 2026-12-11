@@ -62,7 +62,8 @@ describe("check-ins", () => {
     expect(await db.fails("insert into public.checkins (user_id, place_id) values ($1, 'sac')", [a])).toBe("42501");
     await db.setFlag("checkin_status", true);
     await db.as(a);
-    await db.query("insert into public.checkins (user_id, place_id, expires_at) values ($1, 'sac', now() + interval '10 days')", [a]);
+    expect(await db.fails("insert into public.checkins (user_id, place_id, expires_at) values ($1, 'sac', now() + interval '10 days')", [a])).toBe("42501");
+    await db.query("insert into public.checkins (user_id, place_id) values ($1, 'sac')", [a]);
     const [row] = await db.query<{ mins: number }>("select extract(epoch from expires_at - created_at) / 60 as mins from public.checkins");
     expect(Number(row.mins)).toBe(120);
     await db.as(friend);

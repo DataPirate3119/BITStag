@@ -49,6 +49,8 @@ export const KIND_SETTING: Record<string, SettingKey | null> = {
   suggestion: "suggestions",
   birthday: "birthdays",
   wanted: "wanted",
+  wanted_interest: "wanted",
+  wanted_accepted: "wanted",
   checkin: "checkins",
   fest_update: "fest_updates",
   board_chat: "board_chat",
@@ -171,6 +173,20 @@ export function render(job: PushJob): PushMessage {
       const id = typeof n.payload.event_id === "string" && /^[0-9a-f-]{36}$/.test(n.payload.event_id) ? n.payload.event_id : null;
       return { title: board, body, url: id ? `/events/${id}` : "/boards", tag: `event-${id ?? n.id}` };
     }
+    case "checkin": {
+      // The place is shown only with previews on, like message text.
+      const place = typeof n.payload.place === "string" ? n.payload.place : null;
+      return {
+        title: "Open to meet",
+        body: job.settings.show_private_previews && place ? `${who} is at ${place} and open to meet.` : `${who} checked in and is open to meet.`,
+        url: "/",
+        tag: `checkin-${from ?? n.id}`,
+      };
+    }
+    case "wanted_interest":
+      return { title: "Wanted", body: `${who} is interested in your Wanted post.`, url: "/wanted", tag: `wanted-${n.payload.post_id ?? n.id}` };
+    case "wanted_accepted":
+      return { title: "Wanted", body: `${who} accepted. You're now linked.`, url: from ? `/u/${from}` : "/wanted", tag: `wanted-acc-${n.payload.post_id ?? n.id}` };
     default:
       return { title: "BITStag", body: "You have a new notification.", url: "/notifications", tag: n.kind };
   }
