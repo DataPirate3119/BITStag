@@ -46,6 +46,14 @@ export async function setLinksHidden(on: boolean): Promise<Result> {
   return { ok: true };
 }
 
+export async function setReceiveIntros(on: boolean): Promise<Result> {
+  const { user, supabase } = await client();
+  const { error } = await supabase.from("profiles").update({ receive_intros: on === true }).eq("id", user.id);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  refresh();
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------------------
 // Linking
 // ---------------------------------------------------------------------------

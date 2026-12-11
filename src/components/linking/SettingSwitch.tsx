@@ -1,10 +1,10 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { setLinksHidden, setRotateOnLink } from "@/app/(main)/link-actions";
+import { setLinksHidden, setReceiveIntros, setRotateOnLink } from "@/app/(main)/link-actions";
 import styles from "./linking.module.css";
 
-const ACTIONS = { rotateOnLink: setRotateOnLink, linksHidden: setLinksHidden };
+const ACTIONS = { rotateOnLink: setRotateOnLink, linksHidden: setLinksHidden, receiveIntros: setReceiveIntros };
 
 /** A checkbox setting that saves as soon as it changes. */
 export function SettingSwitch({

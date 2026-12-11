@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { findConnection } from "@/app/(main)/graph-actions";
-import { displayName, FINDER_MESSAGES, type FinderResult } from "@/lib/graph";
+import { displayName, FINDER_MESSAGES, type FinderResult, introChain } from "@/lib/graph";
+import { IntroAsk } from "./IntroAsk";
 import { Avatar } from "./Avatar";
 import { SharedChips } from "./SharedChips";
 import styles from "./graph.module.css";
@@ -12,7 +13,7 @@ import styles from "./graph.module.css";
  * The "Find connection" button and its result. Runs only on tap, because
  * every search counts towards the hourly limit.
  */
-export function FinderRun({ to, from }: { to: string; from: string | null }) {
+export function FinderRun({ to, from, introsOn = false }: { to: string; from: string | null; introsOn?: boolean }) {
   const [result, setResult] = useState<FinderResult | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
@@ -86,6 +87,19 @@ export function FinderRun({ to, from }: { to: string; from: string | null }) {
                 </li>
               ))}
             </ol>
+            {introsOn && (() => {
+              const ids = introChain(result);
+              const last = result.steps[result.steps.length - 1];
+              if (!ids || last.linked) return null;
+              return (
+                <IntroAsk
+                  target={last.id}
+                  chain={ids}
+                  firstName={displayName(result.steps[1])}
+                  targetName={displayName(last)}
+                />
+              );
+            })()}
           </>
         )}
       </div>
