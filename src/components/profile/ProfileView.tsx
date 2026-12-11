@@ -40,8 +40,11 @@ export function ProfileView({
   p,
   photoUrl,
   actions,
+  fest,
 }: {
   p: PublicProfile;
+  /** Fest badge label when this person opted in during a running fest. */
+  fest?: string | null;
   photoUrl: string | null;
   /** Link, note and block controls, shown under the tag. */
   actions?: React.ReactNode;
@@ -55,6 +58,7 @@ export function ProfileView({
         branch={p.branch?.name ?? null}
         hostel={p.hostel?.name ?? null}
         verification={p.verified ? "verified" : null}
+        fest={fest}
       />
 
       {p.relation === "self" && (

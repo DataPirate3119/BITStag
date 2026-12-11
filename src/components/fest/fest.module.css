@@ -1,0 +1,66 @@
+.strip {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 var(--space-4);
+  padding: var(--space-6) var(--space-4) var(--space-3);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-support);
+  color: var(--color-on-support);
+  overflow: hidden;
+}
+
+/* A string of pennants across the top, in the fest colours. Original art. */
+.bunting {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 18px;
+  background:
+    conic-gradient(from 150deg at 50% 0, var(--color-primary) 0 60deg, transparent 0) 0 0 / 36px 18px repeat-x,
+    conic-gradient(from 150deg at 50% 0, var(--color-accent) 0 60deg, transparent 0) 18px 0 / 36px 18px repeat-x;
+  transform-origin: top;
+  animation: sway 4s ease-in-out infinite alternate;
+}
+
+@keyframes sway {
+  from {
+    transform: skewX(-2deg);
+  }
+  to {
+    transform: skewX(2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bunting {
+    animation: none;
+  }
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tagline {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.banner {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.here {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}

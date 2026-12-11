@@ -67,6 +67,8 @@ function describe(n: Item): { text: string; href: string } {
     }
     case "checkin":
       return { text: `${who} is at ${String(n.payload.place ?? "a campus spot")} and open to meet.`, href: "/" };
+    case "fest_update":
+      return { text: `Fest: ${String(n.payload.tagline ?? "fest mode is on. Show you're here.")}`, href: "/" };
     case "wanted_interest":
       return { text: `${who} is interested in your Wanted post.`, href: "/wanted" };
     case "wanted_accepted":
