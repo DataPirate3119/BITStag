@@ -150,12 +150,17 @@ describe("boards", () => {
 
   it("enforces announcement-only mode, mutes and the 10 per minute limit", async () => {
     await db.as(c.coord);
-    await db.query("update public.boards set chat_announcement_only = true where id = $1", [c.board]);
+    // Chat settings and mutes go through the logged functions only.
+    expect(await db.fails("update public.boards set chat_announcement_only = true where id = $1", [c.board])).toBe("42501");
+    await db.query("select public.set_board_chat_settings($1, 0, true)", [c.board]);
     await db.as(c.member);
     expect(await db.fails("insert into public.board_chat_messages (board_id, channel, author_id, body) values ($1, 'general', $2, 'x')", [c.board, c.member])).toBe("42501");
     await db.as(c.coord);
-    await db.query("update public.boards set chat_announcement_only = false where id = $1", [c.board]);
-    await db.query("insert into public.board_mutes (board_id, user_id, muted_by, muted_until) values ($1, $2, $3, now() + interval '1 hour')", [c.board, c.member, c.coord]);
+    await db.query("select public.set_board_chat_settings($1, 0, false)", [c.board]);
+    expect(
+      await db.fails("insert into public.board_mutes (board_id, user_id, muted_by, muted_until) values ($1, $2, $3, now() + interval '1 hour')", [c.board, c.member, c.coord]),
+    ).toBe("42501");
+    await db.query("select public.mute_board_member($1, $2, 60)", [c.board, c.member]);
     await db.as(c.member);
     expect(await db.fails("insert into public.board_chat_messages (board_id, channel, author_id, body) values ($1, 'general', $2, 'x')", [c.board, c.member])).toBe("42501");
     await db.as(c.coord);

@@ -419,3 +419,54 @@ export async function adminSetBoardSuspended(board: string, suspended: boolean, 
     p_status: suspended ? "suspended" : hasCoordinators ? "active" : "unclaimed",
   });
 }
+
+// ---- Member chat ----
+
+export type BoardChatMessage = { id: string; author_id: string | null; body: string; created_at: string };
+const Channel = z.enum(["general", "coordinators"]);
+const ChatBody = z.string().trim().min(1).max(1000);
+
+export async function sendBoardMessage(board: string, channel: string, text: string): Promise<BoardResult<BoardChatMessage>> {
+  const me = await requireOnboarded();
+  const ch = Channel.safeParse(channel);
+  const t = ChatBody.safeParse(text);
+  if (!ids(board) || !ch.success) return { ok: false, error: GENERIC };
+  if (!t.success) return { ok: false, error: "Write something first (up to 1,000 characters)." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("board_chat_messages")
+    .insert({ board_id: board, channel: ch.data, author_id: me.id, body: t.data })
+    .select("id, author_id, body, created_at")
+    .single();
+  if (error) {
+    if (error.hint === "chat_rate") return { ok: false, error: "You're sending messages very fast. Wait a moment." };
+    if (error.hint === "chat_slow") return { ok: false, error: "Slow mode is on. Wait a little before your next message." };
+    return { ok: false, error: "Couldn't send. You may be muted, or only coordinators can post right now." };
+  }
+  return { ok: true, data: data as BoardChatMessage };
+}
+
+export async function deleteBoardMessage(id: string) {
+  if (!ids(id)) return { ok: false, error: GENERIC } as const;
+  return rpc("delete_board_message", { p_message: id });
+}
+
+export async function muteBoardMember(board: string, user: string, minutes: number) {
+  if (!ids(board, user) || !Number.isInteger(minutes)) return { ok: false, error: GENERIC } as const;
+  return rpc("mute_board_member", { p_board: board, p_user: user, p_minutes: minutes });
+}
+
+export async function unmuteBoardMember(board: string, user: string) {
+  if (!ids(board, user)) return { ok: false, error: GENERIC } as const;
+  return rpc("unmute_board_member", { p_board: board, p_user: user });
+}
+
+export async function setBoardChatSettings(board: string, slowSeconds: number, announcementOnly: boolean) {
+  if (!ids(board) || !Number.isInteger(slowSeconds) || slowSeconds < 0 || slowSeconds > 3600) return { ok: false, error: GENERIC } as const;
+  return rpc("set_board_chat_settings", { p_board: board, p_slow_seconds: slowSeconds, p_announcement_only: Boolean(announcementOnly) });
+}
+
+export async function setBoardChatNotify(board: string, on: boolean) {
+  if (!ids(board)) return { ok: false, error: GENERIC } as const;
+  return rpc("set_board_chat_notify", { p_board: board, p_on: Boolean(on) });
+}
