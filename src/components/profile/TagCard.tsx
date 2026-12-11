@@ -8,6 +8,8 @@ type Props = {
   /** Pass null to show no badge (other people only see the verified tick). */
   verification: "self_asserted" | "verified" | "pending_review" | "mismatch" | null;
   children?: React.ReactNode;
+  /** Fest "I'm here" label, shown only while a fest is on. */
+  fest?: string | null;
 };
 
 const BADGE: Record<NonNullable<Props["verification"]>, { text: string; verified: boolean }> = {
@@ -17,7 +19,7 @@ const BADGE: Record<NonNullable<Props["verification"]>, { text: string; verified
   mismatch: { text: "ID check in progress", verified: false },
 };
 
-export function TagCard({ name, photoUrl, branch, hostel, verification, children }: Props) {
+export function TagCard({ name, photoUrl, branch, hostel, verification, children, fest }: Props) {
   const initials = (name || "?")
     .split(/\s+/)
     .slice(0, 2)
@@ -41,6 +43,7 @@ export function TagCard({ name, photoUrl, branch, hostel, verification, children
             {badge.text}
           </span>
         )}
+        {fest && <span className={`${styles.badge} ${styles.badgeFest}`}>{fest}</span>}
       </div>
     </section>
   );

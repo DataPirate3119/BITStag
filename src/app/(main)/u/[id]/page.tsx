@@ -11,6 +11,7 @@ import {
 } from "@/components/linking/RelationPanel";
 import boardStyles from "@/components/boards/boards.module.css";
 import { ProfileView } from "@/components/profile/ProfileView";
+import type { FestState } from "@/lib/fest";
 import { signAvatars, signPostPhotos } from "@/lib/avatars";
 import type { ProfileLinks as LinksData } from "@/lib/graph";
 import type { PublicProfile } from "@/lib/public-profile";
@@ -74,6 +75,12 @@ async function Profile({
     supabase.rpc("list_posts", { p_user: id, p_before: pb, p_limit: POSTS_PAGE + 1 }),
     supabase.rpc("profile_board_roles", { p_user: id }),
   ]);
+  const [{ data: festShown }, { data: festData }] = await Promise.all([
+    supabase.rpc("fest_badge_shown", { p_user: id }),
+    supabase.rpc("fest_state"),
+  ]);
+  const fest = festData as FestState | null;
+  const festLabel = festShown === true && fest?.active ? fest.badge_label : null;
   const boardRoles = (roleData ?? []) as ProfileBoardRole[];
   const allPosts = (postData ?? []) as Post[];
   const posts = allPosts.slice(0, POSTS_PAGE);
@@ -94,6 +101,7 @@ async function Profile({
     <>
       <ProfileView
         p={profile}
+        fest={festLabel}
         photoUrl={
           profile.photo_path ? (urls.get(profile.photo_path) ?? null) : null
         }

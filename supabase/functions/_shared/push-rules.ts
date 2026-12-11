@@ -183,6 +183,13 @@ export function render(job: PushJob): PushMessage {
         tag: `checkin-${from ?? n.id}`,
       };
     }
+    case "fest_update":
+      return {
+        title: "Fest",
+        body: typeof n.payload.tagline === "string" && n.payload.tagline ? n.payload.tagline : "Fest mode is on. Show you're here.",
+        url: "/",
+        tag: "fest",
+      };
     case "wanted_interest":
       return { title: "Wanted", body: `${who} is interested in your Wanted post.`, url: "/wanted", tag: `wanted-${n.payload.post_id ?? n.id}` };
     case "wanted_accepted":

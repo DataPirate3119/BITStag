@@ -2,6 +2,8 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { istLocalToIso } from "@/lib/boards";
+import { festColourProblem } from "@/lib/fest";
 import { chunks, parseStudentList } from "@/lib/student-list";
 import { createClient } from "@/lib/supabase/server";
 
@@ -212,4 +214,45 @@ export async function importStudentList(
     autoVerified,
     stillOpen,
   };
+}
+
+const FEST_ERR: Record<string, string> = {
+  window: "The end must be after the start, and a fest can last up to 14 days.",
+  too_long: "Keep the tagline under 120 characters, the banner under 140 and the badge under 30.",
+  colour: "Colours must look like #b8461f.",
+};
+
+export async function saveFest(input: {
+  starts: string;
+  ends: string;
+  tagline: string;
+  banner: string;
+  badge: string;
+  primary: string;
+  accent: string;
+  notify: boolean;
+}): Promise<Result> {
+  const starts = istLocalToIso(input.starts);
+  const ends = istLocalToIso(input.ends);
+  if (!starts || !ends) return { ok: false, error: "Pick a start and an end time." };
+  const primary = input.primary.trim().toLowerCase() || null;
+  const accent = input.accent.trim().toLowerCase() || null;
+  const problem = festColourProblem("The main colour", primary) ?? festColourProblem("The accent colour", accent);
+  if (problem) return { ok: false, error: problem };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_set_fest", {
+    p_starts: starts,
+    p_ends: ends,
+    p_tagline: input.tagline.slice(0, 200),
+    p_banner: input.banner.slice(0, 200),
+    p_badge_label: input.badge.slice(0, 60),
+    p_primary: primary,
+    p_accent: accent,
+    p_notify: input.notify === true,
+  });
+  if (error) return { ok: false, error: FAILED };
+  const r = data as { ok?: boolean; error?: string } | null;
+  if (!r?.ok) return { ok: false, error: FEST_ERR[r?.error ?? ""] ?? FAILED };
+  refresh();
+  return { ok: true };
 }
