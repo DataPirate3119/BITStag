@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BoardControls } from "@/components/boards/BoardControls";
+import { EventCard } from "@/components/boards/EventCard";
+import { PinnedLinks } from "@/components/boards/PinnedLinks";
 import { Crest } from "@/components/boards/Crest";
 import { Notice } from "@/components/boards/Notice";
 import { NoticeControls } from "@/components/boards/NoticeControls";
@@ -9,7 +11,7 @@ import styles from "@/components/boards/boards.module.css";
 import { PersonRow } from "@/components/linking/PersonRow";
 import list from "@/components/linking/linking.module.css";
 import { signAnnouncementImages, signAvatars } from "@/lib/avatars";
-import { type BoardPage, type BoardPerson, roleLabel } from "@/lib/boards";
+import { type BoardEvent, type BoardPage, type BoardPerson, type PinnedLink, roleLabel } from "@/lib/boards";
 import { isUuid } from "@/lib/linking";
 import { requireOnboarded } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -61,6 +63,12 @@ async function Board({ params }: { params: PageProps<"/boards/[id]">["params"] }
     );
   }
   const coordinator = b.me.role === "founder" || b.me.role === "coordinator";
+  const [{ data: eventData }, { data: pinData }] = await Promise.all([
+    supabase.rpc("board_events_list", { p_board: b.id, p_past: false, p_limit: 10 }),
+    supabase.from("pinned_links").select("id, title, url, position").eq("board_id", b.id).order("position").order("created_at"),
+  ]);
+  const events = (eventData ?? []) as BoardEvent[];
+  const pins = (pinData ?? []) as PinnedLink[];
   const people = [...b.coordinators, ...b.members];
   const [urls, images] = await Promise.all([
     signAvatars(people.map((p) => p.photo_path)),
@@ -90,6 +98,30 @@ async function Board({ params }: { params: PageProps<"/boards/[id]">["params"] }
       {b.status === "suspended" && <p className="error-text">This board is paused by the BITStag team.</p>}
 
       <BoardControls board={b} />
+
+      {pins.length > 0 && (
+        <section className={list.section} aria-labelledby="pins">
+          <h2 id="pins">Links</h2>
+          <PinnedLinks links={pins} boardName={b.name} />
+        </section>
+      )}
+
+      {(events.length > 0 || coordinator) && b.status === "active" && (
+        <section className={list.section} aria-labelledby="events">
+          <h2 id="events">Coming up</h2>
+          {events.length === 0 ? (
+            <p className="field-hint">
+              No events planned. Create one from <Link href={`/boards/${b.id}/manage`}>Manage board</Link>.
+            </p>
+          ) : (
+            <ul className={styles.events}>
+              {events.map((e) => (
+                <EventCard key={e.id} e={e} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section className={list.section} aria-labelledby="notices">
         <h2 id="notices">Announcements</h2>

@@ -42,6 +42,8 @@ export const KIND_SETTING: Record<string, SettingKey | null> = {
   intro_request: "intro_requests",
   announcement: "announcements",
   event_reminder: "event_reminders",
+  event_updated: "event_reminders",
+  event_cancelled: "event_reminders",
   suggestion: "suggestions",
   birthday: "birthdays",
   wanted: "wanted",
@@ -138,6 +140,16 @@ export function render(job: PushJob): PushMessage {
       return { title: "Board key disabled", body: "A board's secret key had too many wrong tries.", url: "/admin/boards", tag: "admin-key" };
     case "board_without_coordinator":
       return { title: "Board needs a coordinator", body: "A board lost its only coordinator.", url: "/admin", tag: "admin-board" };
+    case "event_reminder":
+    case "event_updated":
+    case "event_cancelled": {
+      const title = typeof n.payload.title === "string" ? n.payload.title : "An event";
+      const board = typeof n.payload.board_name === "string" ? n.payload.board_name : "BITStag";
+      const body =
+        n.kind === "event_reminder" ? `${title} starts within the hour.` : n.kind === "event_updated" ? `${title} was changed. Check the new details.` : `${title} was cancelled.`;
+      const id = typeof n.payload.event_id === "string" && /^[0-9a-f-]{36}$/.test(n.payload.event_id) ? n.payload.event_id : null;
+      return { title: board, body, url: id ? `/events/${id}` : "/boards", tag: `event-${id ?? n.id}` };
+    }
     default:
       return { title: "BITStag", body: "You have a new notification.", url: "/notifications", tag: n.kind };
   }

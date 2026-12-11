@@ -255,3 +255,93 @@ details.disclose[open] summary {
   padding: 0;
   list-style: none;
 }
+
+/* ---- Events: a ticket stub with the date torn off on the left ---- */
+.events {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.event {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  max-width: 620px;
+}
+.event a {
+  color: inherit;
+  text-decoration: none;
+}
+.eventDate {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: var(--color-support);
+  color: var(--color-on-support);
+  border-right: 2px dashed var(--color-ground);
+  font-family: var(--font-heading);
+  line-height: 1.05;
+  padding: var(--space-3) 0;
+}
+.eventDate strong {
+  font-size: 1.5rem;
+}
+.eventDate span {
+  font-size: 0.8rem;
+}
+.eventBody {
+  padding: var(--space-3) var(--space-4);
+  display: grid;
+  gap: 2px;
+}
+.eventTitle {
+  font-weight: 700;
+}
+.cancelled .eventTitle {
+  text-decoration: line-through;
+}
+.cancelled .eventDate {
+  opacity: 0.6;
+}
+
+.rsvp {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.rsvp button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* ---- Pinned links ---- */
+.pins {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 620px;
+}
+.pin {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--color-accent);
+}
+.pin a {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.pinDomain {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}

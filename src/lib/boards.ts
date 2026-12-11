@@ -122,3 +122,106 @@ export function formatWhen(iso: string, now = new Date()): string {
   if (hours < 24) return `${hours} h ago`;
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 }
+
+export type RsvpStatus = "going" | "maybe" | "not_going";
+
+export type BoardEvent = {
+  id: string;
+  board_id: string;
+  title: string;
+  description: string | null;
+  starts_at: string;
+  ends_at: string;
+  place: string | null;
+  place_id: string | null;
+  place_text: string | null;
+  capacity: number | null;
+  cancelled: boolean;
+  ended: boolean;
+  going: number;
+  maybe: number;
+  my_rsvp: RsvpStatus | null;
+};
+
+export type EventDetail = BoardEvent & {
+  board: { id: string; name: string; short_name: string | null; type: BoardType };
+  can_rsvp: boolean;
+  is_coordinator: boolean;
+  attendees: { id: string; name: string; photo_path: string | null; status: RsvpStatus }[] | null;
+};
+
+export type HomeEvent = BoardEvent & { board: { id: string; name: string; short_name: string | null } };
+
+export type PinnedLink = { id: string; title: string; url: string; position: number };
+
+const IST = "Asia/Kolkata";
+
+/** "Sat 20 Dec, 6:00 pm to 8:00 pm" in campus time; the end date is shown when it differs. */
+export function formatEventTime(startIso: string, endIso: string): string {
+  const s = new Date(startIso);
+  const e = new Date(endIso);
+  const day = (d: Date) => d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: IST });
+  const time = (d: Date) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: IST }).toLowerCase();
+  return day(s) === day(e) ? `${day(s)}, ${time(s)} to ${time(e)}` : `${day(s)}, ${time(s)} to ${day(e)}, ${time(e)}`;
+}
+
+/** A datetime-local value ("2026-12-20T18:00") read as campus time, as an ISO string. */
+export function istLocalToIso(local: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
+  const d = new Date(`${local}:00+05:30`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+/** An ISO time as a datetime-local value in campus time. */
+export function isoToIstLocal(iso: string): string {
+  const d = new Date(new Date(iso).getTime() + 330 * 60000);
+  return d.toISOString().slice(0, 16);
+}
+
+/** The host to show next to a pinned link, without "www.". */
+export function linkDomain(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+/** Only plain https links with a real host name (mirrors the database check). */
+export function pinnedUrlOk(url: string): boolean {
+  return (
+    url.length <= 2000 &&
+    /^https:\/\/[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+(:[0-9]{1,5})?([/?#]\S*)?$/.test(url)
+  );
+}
+
+function icsText(s: string) {
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+function icsTime(iso: string) {
+  return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
+/** A one-event calendar file (RFC 5545). */
+export function eventIcs(e: Pick<BoardEvent, "id" | "title" | "description" | "starts_at" | "ends_at" | "place" | "cancelled">, boardName: string, url: string, now = new Date()): string {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//BITStag//Board events//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${e.id}@bitstag`,
+    `DTSTAMP:${icsTime(now.toISOString())}`,
+    `DTSTART:${icsTime(e.starts_at)}`,
+    `DTEND:${icsTime(e.ends_at)}`,
+    `SUMMARY:${icsText(e.title)}`,
+    `DESCRIPTION:${icsText(`${boardName}${e.description ? `\n\n${e.description}` : ""}\n\n${url}`)}`,
+    ...(e.place ? [`LOCATION:${icsText(e.place)}`] : []),
+    `URL:${url}`,
+    `STATUS:${e.cancelled ? "CANCELLED" : "CONFIRMED"}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return lines.join("\r\n") + "\r\n";
+}

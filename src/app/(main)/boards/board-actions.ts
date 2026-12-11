@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { announcementPathOk } from "@/lib/boards";
+import { announcementPathOk, istLocalToIso, pinnedUrlOk } from "@/lib/boards";
 import { requireOnboarded } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -253,4 +253,169 @@ export async function adminIssueMissingKeys(): Promise<BoardResult<{ name: strin
   refresh();
   if (out.length < missing.length && out.length === 0) return { ok: false, error: GENERIC };
   return { ok: true, data: out };
+}
+
+// ---- Events ----
+
+const EVENT_ERR: Record<string, string> = {
+  event_in_past: "Pick a start time in the future.",
+  event_too_long: "An event can last up to 14 days.",
+  event_weekly_limit: "This board has already created 10 events this week.",
+  event_full: "This event is full.",
+  event_cancelled: "This event was cancelled.",
+};
+
+const EventInput = z.object({
+  title: z.string().trim().min(1).max(100),
+  description: z.string().trim().max(500),
+  starts_at: z.string(),
+  ends_at: z.string(),
+  place_id: z.string().regex(/^[a-z0-9_]{1,40}$/).nullable(),
+  place_text: z.string().trim().max(100),
+  capacity: z.number().int().min(1).max(100000).nullable(),
+});
+export type EventFormInput = z.input<typeof EventInput>;
+
+function eventRow(input: EventFormInput): { ok: true; row: Record<string, unknown> } | { ok: false; error: string } {
+  const p = EventInput.safeParse(input);
+  if (!p.success) return { ok: false, error: "Add a title (up to 100 characters) and keep the description under 500." };
+  const starts = istLocalToIso(p.data.starts_at);
+  const ends = istLocalToIso(p.data.ends_at);
+  if (!starts || !ends) return { ok: false, error: "Pick a start and an end time." };
+  if (ends <= starts) return { ok: false, error: "The end must be after the start." };
+  if (!p.data.place_id && !p.data.place_text) return { ok: false, error: "Pick a place or type one." };
+  return {
+    ok: true,
+    row: {
+      title: p.data.title,
+      description: p.data.description || null,
+      starts_at: starts,
+      ends_at: ends,
+      place_id: p.data.place_id,
+      place_text: p.data.place_id ? null : p.data.place_text,
+      capacity: p.data.capacity,
+    },
+  };
+}
+
+export async function createEvent(board: string, input: EventFormInput): Promise<BoardResult<string>> {
+  const me = await requireOnboarded();
+  if (!ids(board)) return { ok: false, error: GENERIC };
+  const r = eventRow(input);
+  if (!r.ok) return r;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("board_events")
+    .insert({ ...r.row, board_id: board, created_by: me.id })
+    .select("id")
+    .single();
+  if (error) return { ok: false, error: EVENT_ERR[error.hint ?? ""] ?? GENERIC };
+  refresh();
+  return { ok: true, data: data.id as string };
+}
+
+export async function updateEvent(id: string, input: EventFormInput): Promise<BoardResult> {
+  await requireOnboarded();
+  if (!ids(id)) return { ok: false, error: GENERIC };
+  const r = eventRow(input);
+  if (!r.ok) return r;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("board_events").update(r.row).eq("id", id).select("id");
+  if (error || !data?.length) return { ok: false, error: EVENT_ERR[error?.hint ?? ""] ?? GENERIC };
+  refresh();
+  return { ok: true };
+}
+
+export async function cancelEvent(id: string): Promise<BoardResult> {
+  await requireOnboarded();
+  if (!ids(id)) return { ok: false, error: GENERIC };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("board_events")
+    .update({ cancelled_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("cancelled_at", null)
+    .select("id");
+  if (error || !data?.length) return { ok: false, error: GENERIC };
+  refresh();
+  return { ok: true };
+}
+
+const Rsvp = z.enum(["going", "maybe", "not_going"]).nullable();
+export async function setRsvp(event: string, status: "going" | "maybe" | "not_going" | null): Promise<BoardResult> {
+  const me = await requireOnboarded();
+  if (!ids(event) || !Rsvp.safeParse(status).success) return { ok: false, error: GENERIC };
+  const supabase = await createClient();
+  let error: { hint?: string } | null = null;
+  if (status === null) {
+    ({ error } = await supabase.from("event_rsvps").delete().eq("event_id", event).eq("user_id", me.id));
+  } else {
+    // Only the status column can be updated; insert when there's no answer yet.
+    const upd = await supabase.from("event_rsvps").update({ status }).eq("event_id", event).eq("user_id", me.id).select("event_id");
+    error = upd.error;
+    if (!error && !upd.data?.length) {
+      ({ error } = await supabase.from("event_rsvps").insert({ event_id: event, user_id: me.id, status }));
+    }
+  }
+  if (error) return { ok: false, error: EVENT_ERR[error.hint ?? ""] ?? "Follow the board to answer, then try again." };
+  refresh();
+  return { ok: true };
+}
+
+// ---- Pinned links ----
+
+const Pin = z.object({ title: z.string().trim().min(1).max(80), url: z.string().trim().max(2000) });
+export async function addPinnedLink(board: string, input: { title: string; url: string }): Promise<BoardResult> {
+  const me = await requireOnboarded();
+  const p = Pin.safeParse(input);
+  if (!ids(board) || !p.success) return { ok: false, error: "Give the link a title (up to 80 characters)." };
+  if (!pinnedUrlOk(p.data.url)) return { ok: false, error: "Use a full https:// link, like https://forms.gle/…" };
+  const supabase = await createClient();
+  const { count } = await supabase.from("pinned_links").select("id", { count: "exact", head: true }).eq("board_id", board);
+  const { error } = await supabase
+    .from("pinned_links")
+    .insert({ board_id: board, title: p.data.title, url: p.data.url, created_by: me.id, position: count ?? 0 });
+  if (error) return { ok: false, error: error.hint === "pinned_link_limit" ? "A board can pin up to 10 links." : GENERIC };
+  refresh();
+  return { ok: true };
+}
+
+export async function removePinnedLink(id: string): Promise<BoardResult> {
+  await requireOnboarded();
+  if (!ids(id)) return { ok: false, error: GENERIC };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("pinned_links").delete().eq("id", id).select("id");
+  if (error || !data?.length) return { ok: false, error: GENERIC };
+  refresh();
+  return { ok: true };
+}
+
+/** Swap a link with its neighbour above (-1) or below (+1). */
+export async function movePinnedLink(board: string, id: string, dir: -1 | 1): Promise<BoardResult> {
+  await requireOnboarded();
+  if (!ids(board, id) || (dir !== -1 && dir !== 1)) return { ok: false, error: GENERIC };
+  const supabase = await createClient();
+  const { data } = await supabase.from("pinned_links").select("id, position, created_at").eq("board_id", board).order("position").order("created_at");
+  const list = data ?? [];
+  const i = list.findIndex((l) => l.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return { ok: true };
+  const order = list.map((l) => l.id);
+  [order[i], order[j]] = [order[j], order[i]];
+  for (const [pos, lid] of order.entries()) {
+    const { error } = await supabase.from("pinned_links").update({ position: pos }).eq("id", lid);
+    if (error) return { ok: false, error: GENERIC };
+  }
+  refresh();
+  return { ok: true };
+}
+
+// ---- Admin: suspend or restore a board ----
+
+export async function adminSetBoardSuspended(board: string, suspended: boolean, hasCoordinators: boolean) {
+  if (!ids(board)) return { ok: false, error: GENERIC } as const;
+  return rpc("admin_set_board_status", {
+    p_board: board,
+    p_status: suspended ? "suspended" : hasCoordinators ? "active" : "unclaimed",
+  });
 }

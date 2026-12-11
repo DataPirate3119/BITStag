@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AnnouncementForm } from "@/components/boards/AnnouncementForm";
+import { EventForm } from "@/components/boards/EventForm";
+import { PinnedLinksEditor } from "@/components/boards/PinnedLinksEditor";
 import { ManageTools } from "@/components/boards/ManageTools";
 import list from "@/components/linking/linking.module.css";
-import type { BoardManage, BoardPage } from "@/lib/boards";
+import type { BoardManage, BoardPage, PinnedLink } from "@/lib/boards";
 import { isUuid } from "@/lib/linking";
 import { requireOnboarded } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -16,10 +18,14 @@ async function Manage({ params }: { params: PageProps<"/boards/[id]/manage">["pa
   const id = (await params).id.toLowerCase();
   if (!isUuid(id)) return <p>This board isn&apos;t available.</p>;
   const supabase = await createClient();
-  const [{ data: pageData }, { data: manageData, error }] = await Promise.all([
+  const [{ data: pageData }, { data: manageData, error }, { data: pinData }, { data: places }, { data: flags }] = await Promise.all([
     supabase.rpc("board_page", { p_board: id }),
     supabase.rpc("board_manage", { p_board: id }),
+    supabase.from("pinned_links").select("id, title, url, position").eq("board_id", id).order("position").order("created_at"),
+    supabase.from("campus_places").select("id, name").order("sort_order"),
+    supabase.from("feature_flags").select("key, enabled").eq("key", "board_events"),
   ]);
+  const eventsOn = Boolean(flags?.[0]?.enabled);
   if (error) console.error("[boards] board_manage failed", error);
   const b = pageData as BoardPage | null;
   const m = manageData as BoardManage | null;
@@ -41,6 +47,18 @@ async function Manage({ params }: { params: PageProps<"/boards/[id]/manage">["pa
       <section className={list.section} aria-labelledby="m-post">
         <h2 id="m-post">New announcement</h2>
         <AnnouncementForm board={b.id} />
+      </section>
+
+      {eventsOn && b.status === "active" && (
+        <section className={list.section} aria-labelledby="m-event">
+          <h2 id="m-event">New event</h2>
+          <EventForm board={b.id} places={places ?? []} />
+        </section>
+      )}
+
+      <section className={list.section} aria-labelledby="m-pins">
+        <h2 id="m-pins">Pinned links</h2>
+        <PinnedLinksEditor board={b.id} links={(pinData ?? []) as PinnedLink[]} />
       </section>
 
       <ManageTools board={b.id} m={m} meId={me.id} shortName={b.short_name ?? ""} description={b.description ?? ""} />

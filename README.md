@@ -4,7 +4,7 @@ Find and connect with anyone on the BITS Pilani campus. A mobile-first web app
 (installable PWA) on Next.js + Supabase. The full product brief lives outside
 the repo; this README covers how the code is organised and how to run it.
 
-**Status:** Phase 9 (BITSboards core: claim keys, coordinators, follow, join codes, verified roles, announcements). See docs/security-review-phase9.md. Phases 0 to 8 are merged; the core is live for the Pilani pilot.
+**Status:** Phase 10 (board events with RSVP, reminders and calendar export; pinned links). Phases 0 to 9 are merged; the core is live for the Pilani pilot. Last security review: docs/security-review-phase9.md.
 
 ## Stack
 
