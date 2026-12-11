@@ -19,7 +19,7 @@ export function ReportForm({
   name,
   onClose,
 }: {
-  kind: "user" | "message" | "profile_prompt";
+  kind: "user" | "message" | "profile_prompt" | "post";
   target: string;
   name: string;
   onClose: () => void;

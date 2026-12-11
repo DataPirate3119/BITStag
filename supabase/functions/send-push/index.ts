@@ -4,8 +4,10 @@
 //         this function's URL with the database (first call after deploy).
 // POST -> called by the database (pg_net) with the shared secret:
 //         {"notification_id": "..."}  send one alert, or hold it for quiet hours
-//         {"held": true}              send a summary of held alerts to people
-//                                     whose quiet hours are over
+//         {"held": true}              every 30 minutes: remove photo files of
+//                                     deleted posts, then send a summary of
+//                                     held alerts to people whose quiet hours
+//                                     are over
 //
 // Uses the service role key that Supabase provides to every Edge Function;
 // the VAPID keys are function secrets set by the deploy workflow.
@@ -105,6 +107,28 @@ async function sendHeld() {
   return sent;
 }
 
+/** Removes photo files of deleted posts (queued by the database). */
+async function cleanupFiles() {
+  let removed = 0;
+  for (let round = 0; round < 5; round++) {
+    const { data, error } = await db.rpc("file_cleanup_batch", { p_limit: 100 });
+    const items = (data ?? []) as { id: number; bucket: string; path: string }[];
+    if (error || items.length === 0) break;
+    const byBucket = new Map<string, string[]>();
+    for (const it of items) byBucket.set(it.bucket, [...(byBucket.get(it.bucket) ?? []), it.path]);
+    let ok = true;
+    for (const [bucket, paths] of byBucket) {
+      const { error: e } = await db.storage.from(bucket).remove(paths);
+      if (e) ok = false;
+    }
+    if (!ok) break; // try again on the next run
+    await db.rpc("file_cleanup_done", { p_ids: items.map((i) => i.id) });
+    removed += items.length;
+    if (items.length < 100) break;
+  }
+  return removed;
+}
+
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET", "Cache-Control": "max-age=300" };
 
 Deno.serve(async (req) => {
@@ -127,10 +151,14 @@ Deno.serve(async (req) => {
     return new Response("Not ready", { status: 503 });
   }
   if (!safeEqual(auth, `Bearer ${expected}`)) return new Response("Forbidden", { status: 403 });
-  if (!VAPID_PUBLIC || !VAPID_PRIVATE) return Response.json({ result: "no_keys" });
-
   const body = (await req.json().catch(() => ({}))) as { notification_id?: string; held?: boolean };
-  if (body.held) return Response.json({ sent: await sendHeld() });
+  if (body.held) {
+    // The 30-minute run: tidy deleted posts' photos, then send summaries.
+    const files = await cleanupFiles().catch(() => 0);
+    if (!VAPID_PUBLIC || !VAPID_PRIVATE) return Response.json({ files, result: "no_keys" });
+    return Response.json({ files, sent: await sendHeld() });
+  }
+  if (!VAPID_PUBLIC || !VAPID_PRIVATE) return Response.json({ result: "no_keys" });
   if (typeof body.notification_id === "string" && /^[0-9a-f-]{36}$/i.test(body.notification_id)) {
     return Response.json({ result: await sendOne(body.notification_id) });
   }

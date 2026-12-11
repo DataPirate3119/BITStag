@@ -2,8 +2,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { NudgeCard } from "@/components/NudgeCard";
 import { Suggestions } from "@/components/graph/Suggestions";
-import { signAvatars } from "@/lib/avatars";
+import { PostPrint } from "@/components/posts/PostPrint";
+import postStyles from "@/components/posts/posts.module.css";
+import { signAvatars, signPostPhotos } from "@/lib/avatars";
 import type { Suggestion } from "@/lib/graph";
+import type { Post } from "@/lib/posts";
 import { firstName, requireOnboarded } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import styles from "./home.module.css";
@@ -11,12 +14,17 @@ import styles from "./home.module.css";
 async function Home() {
   const profile = await requireOnboarded();
   const supabase = await createClient();
-  const [{ data: nudge }, { data: suggestionData }] = await Promise.all([
+  const [{ data: nudge }, { data: suggestionData }, { data: feedData }] = await Promise.all([
     supabase.rpc("next_profile_nudge"),
     supabase.rpc("suggestions", { p_limit: 6 }),
+    supabase.rpc("list_posts", { p_user: null, p_limit: 10 }),
   ]);
   const people = (suggestionData ?? []) as Suggestion[];
-  const urls = await signAvatars(people.map((p) => p.photo_path));
+  const feed = (feedData ?? []) as Post[];
+  const [urls, photos] = await Promise.all([
+    signAvatars([...people.map((p) => p.photo_path), ...feed.map((p) => p.author.photo_path)]),
+    signPostPhotos(feed.map((p) => p.image_path)),
+  ]);
 
   return (
     <>
@@ -40,6 +48,30 @@ async function Home() {
         </p>
       </section>
 
+      <section className={styles.next} aria-labelledby="feed-heading">
+        <h2 id="feed-heading">From your links</h2>
+        <p>
+          <Link href="/posts/new" className="btn btn-primary btn-small">
+            New post
+          </Link>
+        </p>
+        {feed.length === 0 ? (
+          <p className="field-hint">Posts from you and the people you&apos;re linked with show up here.</p>
+        ) : (
+          <ul className={postStyles.feed}>
+            {feed.map((p) => (
+              <li key={p.id}>
+                <PostPrint
+                  post={p}
+                  photoUrl={photos.get(p.image_path) ?? null}
+                  avatarUrl={p.author.photo_path ? (urls.get(p.author.photo_path) ?? null) : null}
+                  linkPhoto
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <Suggestions people={people} urls={urls} />
     </>
   );

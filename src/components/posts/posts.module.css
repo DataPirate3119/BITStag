@@ -1,0 +1,148 @@
+/* Profile grid: square photos, linked-only ones marked with a small tag. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-support);
+}
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.tile:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(27 20 16 / 0.72);
+  color: #f5e9db;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* One post, and the Home feed: a print with a sand-coloured caption strip. */
+.print {
+  margin: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-surface);
+  box-shadow: 0 1px 0 var(--color-line);
+}
+.printHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.printHead a {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.printHead small {
+  margin-left: auto;
+  color: var(--color-muted);
+}
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 80dvh;
+  object-fit: contain;
+  background: var(--color-support);
+}
+.strip {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: var(--color-support);
+  color: var(--color-on-support);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.strip:empty {
+  display: none;
+}
+.feed {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* New post */
+.picker {
+  display: grid;
+  place-items: center;
+  gap: var(--space-2);
+  min-height: 220px;
+  border: 2px dashed var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+  text-align: center;
+  padding: var(--space-4);
+}
+.picker:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.preview {
+  display: block;
+  width: 100%;
+  max-height: 60dvh;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  background: var(--color-support);
+}
+.form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.choice {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.choice label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.choice label:has(input:checked) {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.count {
+  justify-self: end;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
