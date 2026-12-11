@@ -1,9 +1,12 @@
 name: Deploy database migrations
 
-# Applies committed migrations. Staging is migrated automatically when a merge
-# to main changes supabase/migrations. Production only ever runs by hand from
-# the Actions tab, and its environment requires an approval. Production is never
-# changed from the Supabase dashboard (see docs/setup.md).
+# Applies committed migrations. When a merge to main changes
+# supabase/migrations, staging is migrated first, then production is queued
+# straight after. The "production" environment requires an approval, so GitHub
+# asks the owner to approve it. This keeps production from falling behind the
+# app, which Vercel deploys from main. It can also be run by hand from the
+# Actions tab. Production is never changed from the Supabase dashboard (see
+# docs/setup.md).
 on:
   push:
     branches: [main]
@@ -20,15 +23,52 @@ permissions:
   contents: read
 
 concurrency:
-  group: db-deploy-${{ inputs.environment || 'staging' }}
+  group: db-deploy-${{ inputs.environment || 'main' }}
   cancel-in-progress: false
 
 jobs:
-  push:
+  # Manual run: the chosen environment only.
+  manual:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # GitHub environments hold per-project secrets; add a required reviewer on
-    # "production" so every production migration needs an approval.
-    environment: ${{ inputs.environment || 'staging' }}
+    environment: ${{ inputs.environment }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.67.0
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - run: supabase db push --dry-run
+      - run: supabase db push
+
+  # Merge to main: staging first.
+  staging:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.67.0
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - run: supabase db push --dry-run
+      - run: supabase db push
+
+  # Then production, after the environment's required approval.
+  production:
+    if: github.event_name == 'push'
+    needs: staging
+    runs-on: ubuntu-latest
+    environment: production
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}

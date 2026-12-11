@@ -32,9 +32,8 @@ describe("repairing a missing profile", () => {
     const id = await db.createUser();
     await db.asAdminDb();
     await db.query("delete from public.profiles where id = $1", [id]);
-    await db.query("alter table auth.users disable trigger user");
-    await db.query("update auth.users set email = 'someone@gmail.com' where id = $1", [id]);
-    await db.query("alter table auth.users enable trigger user");
+    // Pretend the account's domain is no longer allowed.
+    await db.query("update public.app_settings set value = '[\"example.edu\"]' where key = 'allowed_email_domains'");
     await db.as(id);
     const [r] = await db.query<{ ok: boolean }>("select public.ensure_my_profile() as ok");
     expect(r.ok).toBe(false);

@@ -71,8 +71,15 @@ yourself as a required reviewer on production). In each, add secrets:
 `SUPABASE_ACCESS_TOKEN` (Supabase account → Access tokens),
 `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`. Then Actions → "Deploy database
 migrations" → Run workflow. After that, merges to `main` that change
-`supabase/migrations` migrate **staging** automatically; production stays a
-manual run that needs your approval.
+`supabase/migrations` migrate **staging** automatically and then queue
+**production**, which waits for your approval (GitHub emails you; approve it
+in the run). Approve promptly: Vercel deploys the app from `main` straight
+away, and the app needs the new schema.
+
+The "Production health check" workflow runs after every production deploy,
+after every database deploy and every 6 hours. It opens the live site, checks
+the main pages, and compares the database schema with what the app needs
+(`/api/health`). A red run means production needs attention; its log says what.
 
 ## 5. Student ID verification list
 

@@ -49,7 +49,8 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres npm run tes
 ## Database conventions
 
 - **Migrations only.** Add a new file with `npx supabase migration new <name>`. Never edit an applied
-  migration, and never change staging or production from the dashboard.
+  migration, and never change staging or production from the dashboard. With each new migration, update
+  `EXPECTED_SCHEMA_VERSION` in `src/lib/schema-version.ts` (a unit test checks it).
 - **RLS on every table**, no exceptions. A test fails if any table in `public` or `private` lacks RLS, or if a
   `public` table has no policy.
 - **Two schemas.** `public` is reachable through the API and every table there has explicit policies.
