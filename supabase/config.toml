@@ -395,3 +395,8 @@ s3_region = "env(S3_REGION)"
 s3_access_key = "env(S3_ACCESS_KEY)"
 # Configures AWS_SECRET_ACCESS_KEY for S3 bucket
 s3_secret_key = "env(S3_SECRET_KEY)"
+
+# Web Push sender: called by the database with its own shared secret and by
+# browsers for the public key, so Supabase's JWT check is off.
+[functions.send-push]
+verify_jwt = false

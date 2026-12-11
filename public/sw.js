@@ -3,9 +3,11 @@
  * - Precaches the offline page and icons.
  * - Network-first for page navigations, falling back to /offline.
  * - Never caches API, auth or Supabase responses (they carry personal data).
- * Web Push handlers are added in Phase 6.
+ * - Web Push (Phase 6): shows the alert the push function sends and opens
+ *   the right page when it is tapped. Payloads never carry message text unless
+ *   the person turned on lock-screen previews.
  */
-const VERSION = "bitstag-shell-v1";
+const VERSION = "bitstag-shell-v2";
 const SHELL = ["/offline", "/icons/icon-192.png", "/icons/icon-512.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -47,4 +49,41 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  const title = typeof data.title === "string" ? data.title : "BITStag";
+  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/notifications";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof data.body === "string" ? data.body : "You have a new notification.",
+      tag: typeof data.tag === "string" ? data.tag : undefined,
+      renotify: Boolean(data.tag),
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const path = (event.notification.data && event.notification.data.url) || "/notifications";
+  const target = new URL(path, self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      for (const w of wins) {
+        if (new URL(w.url).origin === self.location.origin && "navigate" in w) {
+          return w.focus().then(() => w.navigate(target));
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
 });

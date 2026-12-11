@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { signOut } from "@/app/actions";
 import { SettingSwitch } from "@/components/linking/SettingSwitch";
 import styles from "@/components/linking/linking.module.css";
+import { NotificationSettingsForm } from "@/components/chat/NotificationSettingsForm";
+import { PushToggle } from "@/components/chat/PushToggle";
+import { SignOutButton } from "@/components/chat/SignOutButton";
 import { DeleteAccount } from "@/components/safety/DeleteAccount";
+import type { NotificationSettings } from "@/app/(main)/chat-actions";
 import { getSessionUser, requireOnboarded } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { SUPPORT_EMAIL } from "@/lib/support";
@@ -22,10 +25,24 @@ async function Settings() {
   const me = await requireOnboarded();
   const user = await getSessionUser();
   const supabase = await createClient();
-  const [{ data: flags }, { data: staff }] = await Promise.all([
+  const [{ data: flags }, { data: staff }, { data: notif }] = await Promise.all([
     supabase.from("profiles").select("links_hidden, rotate_code_on_link").eq("id", me.id).single(),
     supabase.rpc("my_staff_status"),
+    supabase
+      .from("notification_settings")
+      .select(
+        "messages, new_links, intro_requests, announcements, event_reminders, suggestions, birthdays, wanted, checkins, fest_updates, board_chat, show_private_previews, quiet_start, quiet_end",
+      )
+      .eq("user_id", me.id)
+      .maybeSingle(),
   ]);
+  const notifSettings = notif
+    ? ({
+        ...notif,
+        quiet_start: String(notif.quiet_start).slice(0, 5),
+        quiet_end: String(notif.quiet_end).slice(0, 5),
+      } as NotificationSettings)
+    : null;
   const isStaff = ((staff as { roles: string[] } | null)?.roles ?? []).length > 0;
 
   return (
@@ -72,6 +89,12 @@ async function Settings() {
         </p>
       </section>
 
+      <section className={styles.section} id="notifications">
+        <h2>Notifications</h2>
+        <PushToggle />
+        {notifSettings && <NotificationSettingsForm initial={notifSettings} />}
+      </section>
+
       <section className={styles.section}>
         <h2>Help and policies</h2>
         <ul style={{ margin: 0, paddingLeft: "1.2em", display: "grid", gap: "var(--space-2)" }}>
@@ -100,11 +123,7 @@ async function Settings() {
       )}
 
       <section className={styles.section}>
-        <form action={signOut}>
-          <button type="submit" className="btn btn-quiet">
-            Sign out
-          </button>
-        </form>
+        <SignOutButton />
       </section>
 
       <section className={styles.section}>
