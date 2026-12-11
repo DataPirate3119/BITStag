@@ -36,7 +36,16 @@ function ChipList({ title, items }: { title: string; items: string[] | null | un
   );
 }
 
-export function ProfileView({ p, photoUrl }: { p: PublicProfile; photoUrl: string | null }) {
+export function ProfileView({
+  p,
+  photoUrl,
+  actions,
+}: {
+  p: PublicProfile;
+  photoUrl: string | null;
+  /** Link, note and block controls, shown under the tag. */
+  actions?: React.ReactNode;
+}) {
   const name = displayName(p.name);
   return (
     <>
@@ -54,7 +63,8 @@ export function ProfileView({ p, photoUrl }: { p: PublicProfile; photoUrl: strin
           Linked only ones. <Link href="/profile">Edit profile</Link>
         </p>
       )}
-      {p.relation === "linked" && <p className={view.linked}>You&apos;re linked{p.name ? ` with ${firstName(p.name)}` : ""}.</p>}
+      {actions}
+      {!actions && p.relation === "linked" && <p className={view.linked}>You&apos;re linked{p.name ? ` with ${firstName(p.name)}` : ""}.</p>}
 
       {p.ask_me_about && p.ask_me_about.length > 0 && (
         <section className={styles.section}>
