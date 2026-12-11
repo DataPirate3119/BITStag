@@ -118,3 +118,30 @@ describe("Wanted", () => {
     expect(await rpc(fan, "public.list_wanted(null)")).toEqual([]);
   });
 });
+
+describe("Wanted hardening (Phase 16)", () => {
+  it("caps I'm interested at 30 a day and never links a suspended account", async () => {
+    await db.setFlag("wanted", true);
+    const fan = await member();
+    const authors: string[] = [];
+    const posts: string[] = [];
+    for (let i = 0; i < 16; i++) {
+      const a = await member();
+      authors.push(a);
+      posts.push(await post(a, `Need people ${i}`));
+      posts.push(await post(a, `Study group ${i}`, 24, "study"));
+    }
+    await db.as(fan);
+    for (const p of posts.slice(0, 30)) {
+      await db.query("insert into public.wanted_interests (post_id, user_id) values ($1, $2)", [p, fan]);
+    }
+    expect(await db.fails("insert into public.wanted_interests (post_id, user_id) values ($1, $2)", [posts[30], fan])).toBe("23514");
+
+    await db.asAdminDb();
+    await db.query("update public.profiles set status = 'suspended' where id = $1", [fan]);
+    const r = await rpc<{ ok: boolean; accepted: boolean }>(authors[0], "public.decide_wanted_interest($1, $2, true)", [posts[0], fan]);
+    expect(r).toMatchObject({ ok: true, accepted: false });
+    await db.asAdminDb();
+    expect(await db.count("select * from public.links where origin = 'wanted'")).toBe(0);
+  });
+});

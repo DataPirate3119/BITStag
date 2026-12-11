@@ -4,7 +4,7 @@ Find and connect with anyone on the BITS Pilani campus. A mobile-first web app
 (installable PWA) on Next.js + Supabase. The full product brief lives outside
 the repo; this README covers how the code is organised and how to run it.
 
-**Status:** Phase 15 (fest mode, off until the admin turns it on). Phases 0 to 14 are merged; check-in, Wanted and fest mode are off until the admin turns them on in Admin > Features. Last security review: docs/security-review-phase12.md.
+**Status:** Phase 16 (final security pass, docs/security-review-phase16.md). Phases 0 to 15 are merged; board chat, check-in, Wanted and fest mode are off until the admin turns them on in Admin > Features.
 
 ## Stack
 

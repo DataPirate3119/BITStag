@@ -141,3 +141,13 @@ describe("introduction requests", () => {
     expect((await rpc<Intros>(p.a, "public.my_intros()")).sent.find((x) => x.id === r2.id)?.status).toBe("expired");
   });
 });
+
+describe("reporting introductions (Phase 16)", () => {
+  it("lets a person who was asked to pass it on report it, but not one further down the chain", async () => {
+    const p = await chain();
+    const r = await ask(p.a, p.d, [p.b, p.c]);
+    const report = (who: string) => rpc<{ ok: boolean; error?: string }>(who, "public.file_report('intro_request', $1, 'Spam')", [r.id]);
+    expect((await report(p.c)).ok).toBe(false); // not reached yet
+    expect((await report(p.b)).ok).toBe(true);
+  });
+});
