@@ -167,12 +167,16 @@ describe("reports and audit log", () => {
     const mod = await db.createUser();
     await db.asAdminDb();
     await db.query("insert into public.user_roles (user_id, role) values ($1, 'moderator')", [mod]);
+    await db.query("update public.profiles set onboarded_at = now() where id in ($1, $2)", [a, b]);
     await db.as(a);
-    await db.query("insert into public.reports (reporter_id, target_kind, target_id, reason) values ($1, 'user', $2, 'spam')", [a, b]);
-    expect(await db.fails("insert into public.reports (reporter_id, target_kind, target_id, reason) values ($1, 'user', $2, 'x')", [b, a])).toBe("42501");
+    // Reports are filed through file_report(), never inserted directly.
+    expect(await db.fails("insert into public.reports (reporter_id, target_kind, target_id, reason) values ($1, 'user', $2, 'spam')", [a, b])).toBe("42501");
+    await db.query("select public.file_report('user', $1, 'spam')", [b]);
     await db.as(b);
     expect(await db.count("select * from public.reports")).toBe(0);
     await db.as(mod);
+    expect(await db.count("select * from public.reports")).toBe(0);
+    await db.asMfa(mod);
     expect(await db.count("select * from public.reports")).toBe(1);
     expect(await db.count("select * from public.audit_log")).toBe(0);
   });
@@ -181,7 +185,7 @@ describe("reports and audit log", () => {
     const a = await db.createUser();
     await db.asAdminDb();
     await db.query("insert into public.user_roles (user_id, role) values ($1, 'admin')", [a]);
-    await db.as(a);
+    await db.asMfa(a);
     expect(await db.fails("insert into public.audit_log (action) values ('fake')")).toBe("42501");
   });
 });

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { signOut } from "@/app/actions";
 import { NavLinks } from "./NavLinks";
 import styles from "./main.module.css";
 
@@ -11,11 +10,9 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
         <Link href="/" className={styles.brand}>
           BITS<span>tag</span>
         </Link>
-        <form action={signOut}>
-          <button type="submit" className="btn btn-quiet btn-small">
-            Sign out
-          </button>
-        </form>
+        <Link href="/settings" className="btn btn-quiet btn-small">
+          Settings
+        </Link>
       </header>
       <main className={styles.main}>{children}</main>
       <Suspense fallback={<nav className={styles.nav} aria-label="Main" />}>

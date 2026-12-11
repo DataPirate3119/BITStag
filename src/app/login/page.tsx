@@ -22,6 +22,11 @@ async function SignInPanel({ searchParams }: { searchParams: PageProps<"/login">
   const error = errorKey ? (ERRORS[errorKey] ?? ERRORS.signin) : null;
   return (
     <>
+      {params.deleted === "1" && (
+        <p className={styles.note} role="status">
+          Your account and everything in it has been deleted. Thanks for being part of BITStag.
+        </p>
+      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}
