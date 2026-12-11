@@ -75,10 +75,12 @@ async function Profile({
     supabase.rpc("list_posts", { p_user: id, p_before: pb, p_limit: POSTS_PAGE + 1 }),
     supabase.rpc("profile_board_roles", { p_user: id }),
   ]);
-  const [{ data: festShown }, { data: festData }] = await Promise.all([
+  const [{ data: festShown }, { data: festData }, { data: badgeData }] = await Promise.all([
     supabase.rpc("fest_badge_shown", { p_user: id }),
     supabase.rpc("fest_state"),
+    supabase.rpc("profile_badges", { p_user: id }),
   ]);
+  const badges = (badgeData ?? []) as { id: string; name: string; description: string }[];
   const fest = festData as FestState | null;
   const festLabel = festShown === true && fest?.active ? fest.badge_label : null;
   const boardRoles = (roleData ?? []) as ProfileBoardRole[];
@@ -115,6 +117,26 @@ async function Profile({
           ) : undefined
         }
       />
+      {badges.length > 0 && (
+        <section className={linking.section} aria-labelledby="badges-heading">
+          <h2 id="badges-heading">Badges</h2>
+          <ul className={boardStyles.roleList}>
+            {badges.map((b) => (
+              <li key={b.id}>
+                <span className={boardStyles.roleChip} title={b.description}>
+                  {b.name}
+                </span>{" "}
+                {b.description}
+              </li>
+            ))}
+          </ul>
+          {isMe && (
+            <p className="field-hint">
+              You chose to show these. <Link href="/badges">Change which badges show</Link>
+            </p>
+          )}
+        </section>
+      )}
       {boardRoles.length > 0 && (
         <section className={linking.section} aria-labelledby="roles-heading">
           <h2 id="roles-heading">Verified roles</h2>
