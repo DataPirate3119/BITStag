@@ -44,9 +44,10 @@ export default function PrivacyPage() {
 
       <h2>Student ID check</h2>
       <p>
-        To show a &ldquo;Verified student&rdquo; badge, we compare the Student ID you enter with a list of
-        institute email addresses and Student IDs, kept on our server where other students cannot read it. If they
-        do not match, the admin reviews it instead of blocking you.
+        To show a &ldquo;Verified student&rdquo; badge, we compare your email, the Student ID you enter and your
+        name with the institute&apos;s list of students (email, Student ID and name), kept on our server where other
+        students cannot read it. If they match, you are verified straight away. If they do not, the admin reviews it
+        instead of blocking you.
       </p>
 
       <h2>Where it is stored</h2>
