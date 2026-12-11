@@ -4,8 +4,9 @@
  *   DATABASE_URL=<direct Postgres URL of the target project> \
  *     node scripts/import-student-directory.mts path/to/list.csv [--dry-run]
  *
- * The CSV needs a header row with `email` and `student_id` columns (any other
- * columns, such as names, are ignored and never stored). The file is personal
+ * The CSV needs a header row with `email` and `student_id` columns, and may
+ * have `name` (kept for the automatic name check). Easier: upload the same file
+ * in the admin area (ID checks page), which also re-runs open checks. The file is personal
  * data: keep it out of the repo (.gitignore blocks *-emails.csv and
  * student-data/), and delete local copies after importing.
  *
@@ -60,9 +61,10 @@ async function main() {
   const cols = header.map((h) => h.trim().toLowerCase());
   const iEmail = cols.indexOf("email");
   const iId = cols.indexOf("student_id");
+  const iName = cols.indexOf("name");
   if (iEmail < 0 || iId < 0) throw new Error("CSV needs `email` and `student_id` columns");
 
-  const good = new Map<string, { email: string; studentId: string; batch: number }>();
+  const good = new Map<string, { email: string; studentId: string; batch: number; name: string | null }>();
   const seenIds = new Set<string>();
   let badEmail = 0;
   let badId = 0;
@@ -84,7 +86,12 @@ async function main() {
       continue;
     }
     seenIds.add(studentId);
-    good.set(email, { email, studentId, batch: Number(m[1]) });
+    good.set(email, {
+      email,
+      studentId,
+      batch: Number(m[1]),
+      name: iName >= 0 ? (r[iName] ?? "").trim().replace(/\s+/g, " ").slice(0, 120) || null : null,
+    });
   }
 
   console.log(`rows: ${body.length}, valid: ${good.size}, bad email: ${badEmail}, bad id: ${badId}, duplicates skipped: ${dupes}`);
@@ -100,12 +107,14 @@ async function main() {
     for (let i = 0; i < rows.length; i += 500) {
       const chunk = rows.slice(i, i + 500);
       await client.query(
-        `insert into private.student_directory (email, student_id, batch)
-         select * from unnest($1::text[], $2::text[], $3::smallint[])
-         on conflict (email) do update set student_id = excluded.student_id, batch = excluded.batch, imported_at = now()`,
-        [chunk.map((r) => r.email), chunk.map((r) => r.studentId), chunk.map((r) => r.batch)],
+        `insert into private.student_directory (email, student_id, batch, full_name)
+         select * from unnest($1::text[], $2::text[], $3::smallint[], $4::text[])
+         on conflict (email) do update set student_id = excluded.student_id, batch = excluded.batch,
+           full_name = excluded.full_name, imported_at = now()`,
+        [chunk.map((r) => r.email), chunk.map((r) => r.studentId), chunk.map((r) => r.batch), chunk.map((r) => r.name)],
       );
     }
+    await client.query("select private.recheck_open_verifications()");
     await client.query("commit");
     const res = await client.query("select count(*)::int as n from private.student_directory");
     console.log(`imported. directory now holds ${res.rows[0].n} entries`);

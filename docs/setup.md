@@ -95,8 +95,13 @@ DATABASE_URL='postgresql://postgres:<password>@db.<ref>.supabase.co:5432/postgre
   npm run import:students -- /path/to/2026-batch-emails.csv
 ```
 
-The CSV needs `email` and `student_id` columns; other columns (names) are
-ignored. Load production and staging only with the real list; dev and local
+Easiest: sign in as admin, open **Admin → ID checks**, and upload the CSV
+there (columns `student_id` or `BITS ID`, `name`, `email`). Everyone whose
+email, Student ID and name match is verified automatically, including people
+who signed up before the upload; only mismatches stay in the queue.
+
+The command line import below does the same. The CSV needs `email` and
+`student_id` columns, plus `name` for the name check. Load production and staging only with the real list; dev and local
 use the fictional 2099 accounts from `supabase/seed.sql`. For the 2022 to 2025
 mailing list, export it to CSV with the same two column names first.
 
