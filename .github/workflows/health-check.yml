@@ -4,6 +4,9 @@ name: Production health check
 # deploy, and every 6 hours. It fails (and GitHub emails the repo owner) when
 # a page is down or the production database is behind the deployed app.
 on:
+  # Vercel deploys main on every push; give it a few minutes, then check.
+  push:
+    branches: [main]
   deployment_status:
   workflow_run:
     workflows: ["Deploy database migrations"]
@@ -31,5 +34,8 @@ jobs:
       SITE: https://bits-tag.vercel.app
     steps:
       - uses: actions/checkout@v4
+      - name: Wait for the Vercel deploy
+        if: github.event_name == 'push'
+        run: sleep 180
       - name: Check pages and database schema
         run: bash scripts/health-check.sh "$SITE"
