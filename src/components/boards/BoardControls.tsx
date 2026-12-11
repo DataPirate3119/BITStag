@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { claimBoard, joinBoard, leaveBoard, requestRole } from "@/app/(main)/boards/board-actions";
 import { ReportForm } from "@/components/safety/ReportForm";
 import type { BoardPage } from "@/lib/boards";
@@ -21,6 +21,18 @@ export function BoardControls({ board }: { board: Pick<BoardPage, "id" | "name" 
   const [claimed, setClaimed] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const coordinator = me.role === "founder" || me.role === "coordinator";
+
+  // A shared board card can carry the join code as #j=CODE (fragments never reach the server).
+  const canJoin = !me.role && !me.banned && board.status === "active";
+  useEffect(() => {
+    const m = /(?:^#|&)j=([A-Za-z0-9]{4,20})/.exec(window.location.hash);
+    if (!m || !canJoin) return;
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    // Reading the URL fragment has to wait for the browser.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMode("join");
+    setValue(m[1].toUpperCase());
+  }, [canJoin]);
 
   const open = (m: Mode) => {
     setMode(m);

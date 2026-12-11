@@ -47,6 +47,9 @@ async function MyTag() {
         <Link href="/search" className="btn btn-quiet">
           Enter someone&apos;s code
         </Link>
+        <Link href="/tag/card" className="btn btn-quiet">
+          Share as an image
+        </Link>
       </div>
       <p className="field-hint" style={{ marginTop: "var(--space-2)" }}>
         To use a code, find the person in Search first, then tap Link on their profile.

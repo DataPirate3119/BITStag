@@ -43,6 +43,13 @@ async function Manage({ params }: { params: PageProps<"/boards/[id]/manage">["pa
       </p>
       <h1>Manage {b.short_name ?? b.name}</h1>
       <p className={list.lead}>You&apos;re {m.my_role === "founder" ? "the founder" : "a coordinator"} of this board.</p>
+      {b.status === "active" && (
+        <p>
+          <Link href={`/boards/${b.id}/card`} className="btn btn-quiet btn-small">
+            Share a board card
+          </Link>
+        </p>
+      )}
 
       <section className={list.section} aria-labelledby="m-post">
         <h2 id="m-post">New announcement</h2>
