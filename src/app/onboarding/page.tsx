@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DuneScene } from "@/components/scene/DuneScene";
-import { getMyProfile } from "@/lib/session";
+import { getMyProfile, noProfileRedirect } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { OnboardingForm } from "./OnboardingForm";
 import styles from "./onboarding.module.css";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Welcome" };
 
 async function Onboarding() {
   const profile = await getMyProfile();
-  if (!profile) redirect("/login");
+  if (!profile) redirect(await noProfileRedirect());
   if (profile.onboarded_at) redirect("/");
   const supabase = await createClient();
   const { data: branches } = await supabase.from("branches").select("code, name").order("sort_order");
