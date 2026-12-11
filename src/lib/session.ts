@@ -45,17 +45,28 @@ export const getMyProfile = cache(async (): Promise<MyProfile | null> => {
   const supabase = await createClient();
   const read = () => supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", user.id).maybeSingle();
   let { data, error } = await read();
-  if (error) throw new Error("Could not load your profile");
+  if (error) failed("profile read", error);
   if (!data) {
     // Accounts made before the database was set up have no profile row yet.
     const { data: repaired, error: rpcError } = await supabase.rpc("ensure_my_profile");
-    if (rpcError) throw new Error("Could not load your profile");
+    if (rpcError) failed("profile repair", rpcError);
     if (repaired !== true) return null;
     ({ data, error } = await read());
-    if (error) throw new Error("Could not load your profile");
+    if (error) failed("profile re-read", error);
   }
   return (data as MyProfile | null) ?? null;
 });
+
+/** Log the real database error (it reaches the server logs only), then throw. */
+function failed(step: string, error: { message?: string; code?: string; details?: string; hint?: string }): never {
+  console.error(`[session] ${step} failed`, {
+    message: error.message,
+    code: error.code,
+    details: error.details,
+    hint: error.hint,
+  });
+  throw new Error("Could not load your profile");
+}
 
 /**
  * Where to go when there is no usable profile. Signed out: /login. Signed in
