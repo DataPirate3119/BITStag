@@ -24,6 +24,18 @@ describe("RLS coverage", () => {
     expect(rows.map((r) => r.table)).toEqual([]);
   });
 
+  it("lets signed-in users reach every public table (RLS then picks the rows)", async () => {
+    // Hosted projects no longer grant this by default; without it every read
+    // fails with "permission denied" before RLS is even asked.
+    const rows = await db.query<{ table: string }>(`
+      select c.relname as table
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where c.relkind = 'r' and n.nspname = 'public'
+        and not has_table_privilege('authenticated', c.oid, 'SELECT')
+      order by 1`);
+    expect(rows.map((r) => r.table)).toEqual([]);
+  });
+
   it("keeps secret tables in the private schema, unreadable by API roles", async () => {
     const user = await db.createUser();
     for (const table of [
