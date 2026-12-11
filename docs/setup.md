@@ -3,11 +3,12 @@
 Phase 0 ships code only. Nothing below has been created yet; each step needs
 the owner's accounts. Do them in order.
 
-## 1. Supabase projects (three, all in Mumbai)
+## 1. Supabase projects (two free projects, both in Mumbai)
 
-1. Create a Supabase organisation, then three projects in region
-   **South Asia (Mumbai) `ap-south-1`**: `bitstag-dev`, `bitstag-staging`,
-   `bitstag-prod`. Save each database password in a password manager.
+1. Create a Supabase organisation on the Free plan, then two projects in region
+   **South Asia (Mumbai)**: `bitstag-staging` and `bitstag-prod` (the free plan
+   allows two active projects). Development runs on a laptop with
+   `npx supabase start`. Save each database password in a password manager.
 2. In each project: Database → Backups. Daily backups are on for every paid
    plan; on the free plan, export with `supabase db dump` on a schedule (see
    the runbook in the README). Turn on Point-in-Time Recovery for production
@@ -44,6 +45,7 @@ the owner's accounts. Do them in order.
    | `NEXT_PUBLIC_SUPABASE_URL` | prod project URL | staging URL | dev URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | prod anon key | staging anon key | dev anon key |
    | `NEXT_PUBLIC_APP_ENV` | `production` | `staging` | `development` |
+   | `NEXT_PUBLIC_SUPPORT_EMAIL` | support address | same | same |
    | `SUPABASE_SERVICE_ROLE_KEY` (later phases, server only) | prod | staging | dev |
 
    Every pull request gets a preview deployment against **staging**. Merges to
@@ -51,13 +53,26 @@ the owner's accounts. Do them in order.
    own domain under Settings → Domains.
 3. Never put the service-role key in a `NEXT_PUBLIC_` variable.
 
+## 3b. Publishing the Google sign-in app
+
+Until it is published, only "test users" listed on the Audience page can sign
+in. To publish, fill in Google Auth Platform → Branding:
+
+- App home page: the production URL (`https://bits-tag.vercel.app`)
+- Privacy policy: `<url>/privacy`; Terms of service: `<url>/terms`
+- Authorized domains: `bits-tag.vercel.app` and `supabase.co`
+
+Then Audience → Publish app. Name/email-only sign-in needs no Google review.
+
 ## 4. Deploying migrations from GitHub
 
 Repo → Settings → Environments: create `staging` and `production` (add
 yourself as a required reviewer on production). In each, add secrets:
 `SUPABASE_ACCESS_TOKEN` (Supabase account → Access tokens),
 `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`. Then Actions → "Deploy database
-migrations" → Run workflow.
+migrations" → Run workflow. After that, merges to `main` that change
+`supabase/migrations` migrate **staging** automatically; production stays a
+manual run that needs your approval.
 
 ## 5. Student ID verification list
 

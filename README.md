@@ -4,15 +4,14 @@ Find and connect with anyone on the BITS Pilani campus. A mobile-first web app
 (installable PWA) on Next.js + Supabase. The full product brief lives outside
 the repo; this README covers how the code is organised and how to run it.
 
-**Status:** Phase 0 (project setup, schema, RLS, seed data, feature flags, test
-harness, CI). No screens yet.
+**Status:** Phase 1 (Google sign-in, onboarding, profile editing, Student ID verification).
 
 ## Stack
 
 - **App:** Next.js 16 (App Router) + TypeScript, PWA (manifest + service worker with an offline shell).
 - **Backend:** Supabase (Postgres + RLS, Auth with Google, Storage, Realtime, Edge Functions, pg_cron), Mumbai region.
 - **Hosting:** Vercel (preview per PR, production from `main`), functions in Mumbai (`bom1`).
-- **Environments:** development, staging, production; one Supabase project each. See [docs/setup.md](docs/setup.md).
+- **Environments:** development (local Supabase), staging and production (one free Supabase project each). See [docs/setup.md](docs/setup.md).
 
 ## Layout
 

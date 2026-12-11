@@ -1,0 +1,31 @@
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: calc(var(--space-8) + env(safe-area-inset-top)) var(--space-6) var(--space-8);
+  display: grid;
+  gap: var(--space-4);
+  line-height: 1.6;
+}
+
+.page h1 {
+  margin-bottom: var(--space-2);
+}
+
+.page h2 {
+  margin-top: var(--space-6);
+}
+
+.page ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.updated {
+  color: var(--color-muted);
+}
+
+.back {
+  margin-top: var(--space-6);
+}

@@ -1,0 +1,49 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: minmax(46vh, 1fr) auto;
+}
+
+.hero {
+  position: relative;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) calc(var(--space-8) + env(safe-area-inset-bottom));
+}
+
+.wordmark {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(3rem, 15vw, 4.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variation-settings: "wdth" 85;
+}
+
+.wordmark span {
+  color: var(--color-primary);
+}
+
+.lede {
+  font-size: 1.125rem;
+  color: var(--color-muted);
+  max-width: 26ch;
+}
+
+.note {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.error {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-support);
+  color: var(--color-on-support);
+}
