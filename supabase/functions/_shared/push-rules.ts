@@ -53,6 +53,7 @@ export const KIND_SETTING: Record<string, SettingKey | null> = {
   wanted_accepted: "wanted",
   checkin: "checkins",
   fest_update: "fest_updates",
+  recap_ready: "new_links",
   board_chat: "board_chat",
   code_auto_rotated: null,
   wingtag_auto_rotated: null,
@@ -190,6 +191,8 @@ export function render(job: PushJob): PushMessage {
         url: "/",
         tag: "fest",
       };
+    case "recap_ready":
+      return { title: "Your year in links", body: "Your recap for the year is ready. Only you can see it.", url: "/recap", tag: "recap" };
     case "wanted_interest":
       return { title: "Wanted", body: `${who} is interested in your Wanted post.`, url: "/wanted", tag: `wanted-${n.payload.post_id ?? n.id}` };
     case "wanted_accepted":

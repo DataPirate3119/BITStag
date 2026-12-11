@@ -328,3 +328,65 @@ export function cardFile(canvas: HTMLCanvasElement, filename: string): Promise<F
     }
   });
 }
+
+export type RecapCardData = {
+  year: number;
+  links: number;
+  branches: number;
+  hostels: number;
+  intros: number;
+  topTag: string | null;
+};
+
+/** The year-in-links image: counts only, never other people's names. */
+export async function drawRecapCard(canvas: HTMLCanvasElement, r: RecapCardData) {
+  canvas.width = CARD_W;
+  canvas.height = CARD_H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  if (typeof document !== "undefined" && document.fonts) await document.fonts.ready;
+  const display = fontVar("--font-display", "sans-serif");
+  const body = fontVar("--font-body", "sans-serif");
+  drawScene(ctx);
+  const box = drawTag(ctx);
+  ctx.fillStyle = C.terracotta;
+  ctx.font = `700 30px ${body}`;
+  ctx.fillText(`My year in links, ${r.year - 1}–${String(r.year).slice(2)}`, box.x, box.y + 20);
+  ctx.fillStyle = C.dusk;
+  ctx.font = `700 200px ${display}`;
+  ctx.fillText(String(r.links), box.x - 8, box.y + 230);
+  ctx.font = `700 52px ${display}`;
+  ctx.fillText(r.links === 1 ? "new link" : "new links", box.x, box.y + 300);
+
+  const tiles: [string, string][] = [
+    [String(r.branches), r.branches === 1 ? "branch reached" : "branches reached"],
+    [String(r.hostels), r.hostels === 1 ? "bhawan reached" : "bhawans reached"],
+    [String(r.intros), r.intros === 1 ? "introduction" : "introductions"],
+  ];
+  const tw = (box.w - 40) / 3;
+  tiles.forEach(([n, label], i) => {
+    const x = box.x + i * (tw + 20);
+    const y = box.y + 360;
+    ctx.fillStyle = C.sand;
+    roundRect(ctx, x, y, tw, 220, 24);
+    ctx.fill();
+    ctx.fillStyle = C.teal;
+    ctx.font = `700 96px ${display}`;
+    ctx.fillText(n, x + 24, y + 110);
+    ctx.fillStyle = C.dusk;
+    ctx.font = `400 28px ${body}`;
+    wrap(ctx, label, tw - 48, 2).forEach((l, j) => ctx.fillText(l, x + 24, y + 160 + j * 34));
+  });
+
+  if (r.topTag) {
+    ctx.fillStyle = C.muted;
+    ctx.font = `400 36px ${body}`;
+    ctx.fillText("Where I met most people:", box.x, box.y + 680);
+    ctx.fillStyle = C.terracotta;
+    ctx.font = `700 64px ${display}`;
+    ctx.fillText(r.topTag, box.x, box.y + 760);
+  }
+  ctx.fillStyle = C.teal;
+  ctx.font = `700 40px ${display}`;
+  ctx.fillText("BITStag", box.x, box.bottom - 70);
+}

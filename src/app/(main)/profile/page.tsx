@@ -53,7 +53,8 @@ async function Editor() {
         <PhotoUploader userId={profile.id} hasPhoto={Boolean(profile.photo_path)} />
       </TagCard>
       <p className={styles.sectionHint}>
-        <Link href={`/u/${profile.id}`}>See your profile as others see it</Link>
+        <Link href={`/u/${profile.id}`}>See your profile as others see it</Link>. <Link href="/badges">Your badges</Link>.{" "}
+        <Link href="/recap">Your year in links</Link>.
       </p>
 
       <Section id="photo-visibility" title="Photo" vis={<VisibilityToggle field="photo" value={vis.photo} label="photo" />}>

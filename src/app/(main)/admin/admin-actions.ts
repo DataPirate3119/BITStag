@@ -256,3 +256,7 @@ export async function saveFest(input: {
   refresh();
   return { ok: true };
 }
+
+export async function buildRecapPreview(): Promise<Result> {
+  return call("admin_build_recaps", {});
+}
