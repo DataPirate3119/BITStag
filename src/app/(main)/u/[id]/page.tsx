@@ -9,11 +9,13 @@ import {
   RelationPanel,
   type Relation,
 } from "@/components/linking/RelationPanel";
+import boardStyles from "@/components/boards/boards.module.css";
 import { ProfileView } from "@/components/profile/ProfileView";
 import { signAvatars, signPostPhotos } from "@/lib/avatars";
 import type { ProfileLinks as LinksData } from "@/lib/graph";
 import type { PublicProfile } from "@/lib/public-profile";
 import { firstName, requireOnboarded } from "@/lib/session";
+import type { ProfileBoardRole } from "@/lib/boards";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -61,7 +63,7 @@ async function Profile({
       ? sp.pb
       : null;
   const supabase = await createClient();
-  const [{ data }, { data: relData }, { data: linksData }, { data: postData }] = await Promise.all([
+  const [{ data }, { data: relData }, { data: linksData }, { data: postData }, { data: roleData }] = await Promise.all([
     supabase.rpc("get_profile", { p_user: id }),
     supabase.rpc("relation_details", { p_user: id }),
     supabase.rpc("profile_links", {
@@ -70,7 +72,9 @@ async function Profile({
       p_offset: lp * LINKS_PAGE,
     }),
     supabase.rpc("list_posts", { p_user: id, p_before: pb, p_limit: POSTS_PAGE + 1 }),
+    supabase.rpc("profile_board_roles", { p_user: id }),
   ]);
+  const boardRoles = (roleData ?? []) as ProfileBoardRole[];
   const allPosts = (postData ?? []) as Post[];
   const posts = allPosts.slice(0, POSTS_PAGE);
   const olderPosts = allPosts.length > POSTS_PAGE ? posts[posts.length - 1].created_at : null;
@@ -103,6 +107,19 @@ async function Profile({
           ) : undefined
         }
       />
+      {boardRoles.length > 0 && (
+        <section className={linking.section} aria-labelledby="roles-heading">
+          <h2 id="roles-heading">Verified roles</h2>
+          <ul className={boardStyles.roleList}>
+            {boardRoles.map((r) => (
+              <li key={`${r.board_id}-${r.title}`}>
+                <span className={boardStyles.roleChip}>{r.title}</span>{" "}
+                <Link href={`/boards/${r.board_id}`}>{r.board}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!isMe && (
         <section className={linking.section}>
           <h2>How you&apos;re connected</h2>

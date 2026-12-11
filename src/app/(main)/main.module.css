@@ -41,7 +41,7 @@
   bottom: 0;
   display: flex;
   justify-content: space-around;
-  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
+  padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
   background: var(--color-surface);
   box-shadow: 0 -1px 0 var(--color-line);
 }
@@ -50,8 +50,8 @@
   display: grid;
   justify-items: center;
   gap: 2px;
-  min-width: 56px;
-  padding: var(--space-1) var(--space-3);
+  min-width: 52px;
+  padding: var(--space-1) var(--space-1);
   border-radius: var(--radius-md);
   color: var(--color-muted);
   font-size: 0.8rem;

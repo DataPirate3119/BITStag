@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Notice } from "@/components/boards/Notice";
+import boardStyles from "@/components/boards/boards.module.css";
 import { NudgeCard } from "@/components/NudgeCard";
 import { Suggestions } from "@/components/graph/Suggestions";
 import { PostPrint } from "@/components/posts/PostPrint";
 import postStyles from "@/components/posts/posts.module.css";
-import { signAvatars, signPostPhotos } from "@/lib/avatars";
+import { signAnnouncementImages, signAvatars, signPostPhotos } from "@/lib/avatars";
+import type { HomeAnnouncement } from "@/lib/boards";
 import type { Suggestion } from "@/lib/graph";
 import type { Post } from "@/lib/posts";
 import { firstName, requireOnboarded } from "@/lib/session";
@@ -14,16 +17,19 @@ import styles from "./home.module.css";
 async function Home() {
   const profile = await requireOnboarded();
   const supabase = await createClient();
-  const [{ data: nudge }, { data: suggestionData }, { data: feedData }] = await Promise.all([
+  const [{ data: nudge }, { data: suggestionData }, { data: feedData }, { data: noticeData }] = await Promise.all([
     supabase.rpc("next_profile_nudge"),
     supabase.rpc("suggestions", { p_limit: 6 }),
     supabase.rpc("list_posts", { p_user: null, p_limit: 10 }),
+    supabase.rpc("home_announcements", { p_limit: 5 }),
   ]);
+  const notices = (noticeData ?? []) as HomeAnnouncement[];
   const people = (suggestionData ?? []) as Suggestion[];
   const feed = (feedData ?? []) as Post[];
-  const [urls, photos] = await Promise.all([
+  const [urls, photos, noticeImages] = await Promise.all([
     signAvatars([...people.map((p) => p.photo_path), ...feed.map((p) => p.author.photo_path)]),
     signPostPhotos(feed.map((p) => p.image_path)),
+    signAnnouncementImages(notices.map((a) => a.image_path)),
   ]);
 
   return (
@@ -44,9 +50,25 @@ async function Home() {
         <p>
           Met someone new? Open <Link href="/tag">My BITStag</Link> and scan each other&apos;s QR to link. You can also{" "}
           <Link href="/search">find people</Link> by name, branch, bhawan or club, and join your{" "}
-          <Link href="/wing">wing</Link>.
+          <Link href="/wing">wing</Link>. Follow your clubs and departments on <Link href="/boards">Boards</Link>.
         </p>
       </section>
+
+      {notices.length > 0 && (
+        <section className={styles.next} aria-labelledby="notices-heading">
+          <h2 id="notices-heading">From your boards</h2>
+          <ul className={boardStyles.notices}>
+            {notices.map((a) => (
+              <Notice
+                key={a.id}
+                a={a}
+                board={{ id: a.board.id, name: a.board.short_name ?? a.board.name }}
+                imageUrl={a.image_path ? (noticeImages.get(a.image_path) ?? null) : null}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className={styles.next} aria-labelledby="feed-heading">
         <h2 id="feed-heading">From your links</h2>
