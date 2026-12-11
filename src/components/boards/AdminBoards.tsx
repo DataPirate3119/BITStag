@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { adminCreateBoard, adminIssueMissingKeys, adminIssueKey, adminRemoveCoordinator, adminRevokeKey } from "@/app/(main)/boards/board-actions";
+import { adminCreateBoard, adminIssueMissingKeys, adminSetBoardSuspended, adminIssueKey, adminRemoveCoordinator, adminRevokeKey } from "@/app/(main)/boards/board-actions";
 import { AdminButton } from "@/components/admin/AdminButton";
 import list from "@/components/linking/linking.module.css";
 import { type AdminBoard, roleLabel } from "@/lib/boards";
@@ -183,6 +183,16 @@ export function AdminBoards({ boards }: { boards: AdminBoard[] }) {
               <IssueKey board={b.id} name={b.name} again={Boolean(b.key)} />
               {b.key && !b.key.revoked_at && (
                 <AdminButton label="Revoke key" confirmLabel="Revoke key" run={() => adminRevokeKey(b.id)} danger />
+              )}
+              {b.status === "suspended" ? (
+                <AdminButton label="Restore board" confirmLabel="Restore" run={() => adminSetBoardSuspended(b.id, false, b.coordinators.length > 0)} />
+              ) : (
+                <AdminButton
+                  label="Suspend board"
+                  confirmLabel="Suspend: hide it from everyone"
+                  run={() => adminSetBoardSuspended(b.id, true, b.coordinators.length > 0)}
+                  danger
+                />
               )}
             </div>
           </li>

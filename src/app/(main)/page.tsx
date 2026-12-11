@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { EventCard } from "@/components/boards/EventCard";
 import { Notice } from "@/components/boards/Notice";
 import boardStyles from "@/components/boards/boards.module.css";
 import { NudgeCard } from "@/components/NudgeCard";
@@ -7,7 +8,7 @@ import { Suggestions } from "@/components/graph/Suggestions";
 import { PostPrint } from "@/components/posts/PostPrint";
 import postStyles from "@/components/posts/posts.module.css";
 import { signAnnouncementImages, signAvatars, signPostPhotos } from "@/lib/avatars";
-import type { HomeAnnouncement } from "@/lib/boards";
+import type { HomeAnnouncement, HomeEvent } from "@/lib/boards";
 import type { Suggestion } from "@/lib/graph";
 import type { Post } from "@/lib/posts";
 import { firstName, requireOnboarded } from "@/lib/session";
@@ -17,12 +18,14 @@ import styles from "./home.module.css";
 async function Home() {
   const profile = await requireOnboarded();
   const supabase = await createClient();
-  const [{ data: nudge }, { data: suggestionData }, { data: feedData }, { data: noticeData }] = await Promise.all([
+  const [{ data: nudge }, { data: suggestionData }, { data: feedData }, { data: noticeData }, { data: eventData }] = await Promise.all([
     supabase.rpc("next_profile_nudge"),
     supabase.rpc("suggestions", { p_limit: 6 }),
     supabase.rpc("list_posts", { p_user: null, p_limit: 10 }),
     supabase.rpc("home_announcements", { p_limit: 5 }),
+    supabase.rpc("home_events", { p_limit: 5 }),
   ]);
+  const events = (eventData ?? []) as HomeEvent[];
   const notices = (noticeData ?? []) as HomeAnnouncement[];
   const people = (suggestionData ?? []) as Suggestion[];
   const feed = (feedData ?? []) as Post[];
@@ -53,6 +56,17 @@ async function Home() {
           <Link href="/wing">wing</Link>. Follow your clubs and departments on <Link href="/boards">Boards</Link>.
         </p>
       </section>
+
+      {events.length > 0 && (
+        <section className={styles.next} aria-labelledby="events-heading">
+          <h2 id="events-heading">Coming up</h2>
+          <ul className={boardStyles.events}>
+            {events.map((e) => (
+              <EventCard key={e.id} e={e} boardName={e.board.short_name ?? e.board.name} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {notices.length > 0 && (
         <section className={styles.next} aria-labelledby="notices-heading">

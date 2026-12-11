@@ -47,6 +47,13 @@ function describe(n: Item): { text: string; href: string } {
       return { text: `The secret key for ${String(n.payload.board_name ?? "a board")} had too many wrong tries and was disabled.`, href: "/admin/boards" };
     case "board_without_coordinator":
       return { text: "A board lost its only coordinator.", href: "/admin" };
+    case "event_reminder":
+    case "event_updated":
+    case "event_cancelled": {
+      const title = String(n.payload.title ?? "An event");
+      const verb = n.kind === "event_reminder" ? "starts within the hour" : n.kind === "event_updated" ? "was changed" : "was cancelled";
+      return { text: `${title} ${verb}.`, href: n.payload.event_id ? `/events/${n.payload.event_id}` : "/boards" };
+    }
     default:
       return { text: "You have a new notification.", href: "/notifications" };
   }
