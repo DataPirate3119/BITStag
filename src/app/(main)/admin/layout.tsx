@@ -27,6 +27,7 @@ async function Gate({ children }: { children: React.ReactNode }) {
           <>
             <Link href="/admin/verification" className="btn btn-quiet btn-small">ID checks</Link>
             <Link href="/admin/users" className="btn btn-quiet btn-small">Users</Link>
+            <Link href="/admin/boards" className="btn btn-quiet btn-small">Boards</Link>
             <Link href="/admin/flags" className="btn btn-quiet btn-small">Features</Link>
             <Link href="/admin/audit" className="btn btn-quiet btn-small">Audit log</Link>
           </>

@@ -53,6 +53,8 @@ export const KIND_SETTING: Record<string, SettingKey | null> = {
   new_report: null,
   id_check_needed: null,
   board_without_coordinator: null,
+  new_coordinator: null,
+  board_key_disabled: null,
 };
 
 export const DAILY_CAP = 3;
@@ -120,6 +122,20 @@ export function render(job: PushJob): PushMessage {
       return { title: "New report", body: "A report is waiting for review.", url: "/admin", tag: "admin-report" };
     case "id_check_needed":
       return { title: "Student ID check", body: "A sign-up didn't match the student list.", url: "/admin/verification", tag: "admin-id" };
+    case "announcement": {
+      const board = typeof n.payload.board_name === "string" ? n.payload.board_name : "A board you follow";
+      const title = typeof n.payload.title === "string" ? n.payload.title : "New announcement";
+      return { title: board, body: title, url: n.payload.board_id ? `/boards/${n.payload.board_id}` : "/boards", tag: `ann-${n.payload.board_id ?? n.id}` };
+    }
+    case "new_coordinator":
+      return {
+        title: "New coordinator",
+        body: `${who} is now a coordinator of ${typeof n.payload.board_name === "string" ? n.payload.board_name : "your board"}.`,
+        url: n.payload.board_id ? `/boards/${n.payload.board_id}/manage` : "/boards",
+        tag: `coord-${n.payload.board_id ?? n.id}`,
+      };
+    case "board_key_disabled":
+      return { title: "Board key disabled", body: "A board's secret key had too many wrong tries.", url: "/admin/boards", tag: "admin-key" };
     case "board_without_coordinator":
       return { title: "Board needs a coordinator", body: "A board lost its only coordinator.", url: "/admin", tag: "admin-board" };
     default:

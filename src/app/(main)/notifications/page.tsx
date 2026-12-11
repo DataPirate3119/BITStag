@@ -33,6 +33,18 @@ function describe(n: Item): { text: string; href: string } {
       return { text: "A new report is waiting for review.", href: "/admin" };
     case "id_check_needed":
       return { text: "A sign-up didn't match the student list and needs a check.", href: "/admin/verification" };
+    case "announcement":
+      return {
+        text: `${String(n.payload.board_name ?? "A board you follow")}: ${String(n.payload.title ?? "new announcement")}`,
+        href: n.payload.board_id ? `/boards/${n.payload.board_id}` : "/boards",
+      };
+    case "new_coordinator":
+      return {
+        text: `${who} is now a coordinator of ${String(n.payload.board_name ?? "your board")}.`,
+        href: n.payload.board_id ? `/boards/${n.payload.board_id}/manage` : "/boards",
+      };
+    case "board_key_disabled":
+      return { text: `The secret key for ${String(n.payload.board_name ?? "a board")} had too many wrong tries and was disabled.`, href: "/admin/boards" };
     case "board_without_coordinator":
       return { text: "A board lost its only coordinator.", href: "/admin" };
     default:
