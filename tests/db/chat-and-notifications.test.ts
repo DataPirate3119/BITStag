@@ -158,7 +158,7 @@ describe("push pipeline", () => {
     await db.link(me, ana);
     await db.as(me);
     await db.query(
-      "insert into public.push_subscriptions (user_id, endpoint, p256dh, auth_secret) values ($1, 'https://push.example/abc', 'k', 'a')",
+      "insert into public.push_subscriptions (user_id, endpoint, p256dh, auth_secret) values ($1, 'https://fcm.googleapis.com/fcm/send/abc', 'k', 'a')",
       [me],
     );
     await send(ana, me, "see you at mess");
@@ -170,11 +170,11 @@ describe("push pipeline", () => {
       actor_name: "Ana Rao",
       message_body: "see you at mess",
       pushes_today: 0,
-      subscriptions: [{ endpoint: "https://push.example/abc", p256dh: "k", auth: "a" }],
+      subscriptions: [{ endpoint: "https://fcm.googleapis.com/fcm/send/abc", p256dh: "k", auth: "a" }],
     });
     expect((job.j.settings as Record<string, unknown>).show_private_previews).toBe(false);
 
-    await db.query("select public.push_done($1, 'sent', array['https://push.example/abc'])", [notif.id]);
+    await db.query("select public.push_done($1, 'sent', array['https://fcm.googleapis.com/fcm/send/abc'])", [notif.id]);
     await db.asAdminDb();
     expect(await db.count("select 1 from public.push_subscriptions where user_id = $1", [me])).toBe(0);
     const [p] = await db.query<{ pushed: boolean }>("select pushed_at is not null as pushed from public.notifications where id = $1", [
@@ -202,7 +202,7 @@ describe("push bookkeeping", () => {
     await db.link(me, ana);
     await db.as(me);
     await db.query(
-      "insert into public.push_subscriptions (user_id, endpoint, p256dh, auth_secret) values ($1, 'https://push.example/held', 'k', 'a')",
+      "insert into public.push_subscriptions (user_id, endpoint, p256dh, auth_secret) values ($1, 'https://fcm.googleapis.com/fcm/send/held', 'k', 'a')",
       [me],
     );
     await db.asAdminDb();
@@ -225,7 +225,7 @@ describe("push bookkeeping", () => {
 
   it("lets a shared browser's subscription move to whoever signed in last", async () => {
     const [me, ana] = [await member(), await member()];
-    const ep = "https://push.example/shared-" + me.slice(0, 8);
+    const ep = "https://fcm.googleapis.com/fcm/send/shared-" + me.slice(0, 8);
     await db.as(me);
     await db.query("select public.push_subscribe($1, 'k1', 'a1')", [ep]);
     const [m1] = await db.query<{ ok: boolean }>("select public.push_subscription_mine($1) as ok", [ep]);

@@ -163,3 +163,21 @@ describe("posts", () => {
     expect(c.j.some((x) => x.path === p.image_path)).toBe(false);
   });
 });
+
+describe("profile photo and push endpoint checks", () => {
+  it("only accepts a profile photo from your own folder", async () => {
+    const [a, b] = [await member(), await member()];
+    await db.as(a);
+    expect(await db.fails("update public.profiles set photo_path = $2 where id = $1", [a, `${b}/x.webp`])).toBe("22023");
+    await db.query("update public.profiles set photo_path = $2 where id = $1", [a, `${a}/0a1b2c3d-1111-4222-8333-444455556666.webp`]);
+  });
+
+  it("only accepts push subscriptions on browser push services", async () => {
+    const a = await member();
+    await db.as(a);
+    expect(await db.fails("select public.push_subscribe('https://169.254.169.254/latest', 'k', 'a')")).toBe("22023");
+    expect(await db.fails("select public.push_subscribe('https://evil.example/fcm.googleapis.com/', 'k', 'a')")).toBe("22023");
+    await db.query("select public.push_subscribe('https://fcm.googleapis.com/fcm/send/xyz-' || $1::text, 'k', 'a')", [a]);
+    await db.query("select public.push_subscribe('https://web.push.apple.com/QK-' || $1::text, 'k', 'a')", [a]);
+  });
+});

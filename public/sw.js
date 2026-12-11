@@ -7,7 +7,7 @@
  *   the right page when it is tapped. Payloads never carry message text unless
  *   the person turned on lock-screen previews.
  */
-const VERSION = "bitstag-shell-v2";
+const VERSION = "bitstag-shell-v3";
 const SHELL = ["/offline", "/icons/icon-192.png", "/icons/icon-512.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -59,7 +59,8 @@ self.addEventListener("push", (event) => {
     data = {};
   }
   const title = typeof data.title === "string" ? data.title : "BITStag";
-  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/notifications";
+  // Only paths on this site: "/x" yes, "//other.site" no.
+  const url = typeof data.url === "string" && /^\/(?![\/\\])/.test(data.url) ? data.url : "/notifications";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === "string" ? data.body : "You have a new notification.",
