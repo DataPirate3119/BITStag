@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
-const REPORT_KINDS = ["user", "message", "profile_prompt", "post", "board", "announcement", "board_event", "pinned_link", "board_chat_message", "intro_request"] as const;
+const REPORT_KINDS = ["user", "message", "profile_prompt", "post", "board", "announcement", "board_event", "pinned_link", "board_chat_message", "intro_request", "wanted_post"] as const;
 
 const reportSchema = z.object({
   kind: z.enum(REPORT_KINDS),

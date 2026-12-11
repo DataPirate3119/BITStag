@@ -4,14 +4,18 @@ import { EventCard } from "@/components/boards/EventCard";
 import { Notice } from "@/components/boards/Notice";
 import boardStyles from "@/components/boards/boards.module.css";
 import { NudgeCard } from "@/components/NudgeCard";
+import linkStyles from "@/components/linking/linking.module.css";
+import { PersonRow } from "@/components/linking/PersonRow";
+import { CheckinCard } from "@/components/social/CheckinCard";
 import { Suggestions } from "@/components/graph/Suggestions";
 import { PostPrint } from "@/components/posts/PostPrint";
 import postStyles from "@/components/posts/posts.module.css";
 import { signAnnouncementImages, signAvatars, signPostPhotos } from "@/lib/avatars";
 import type { HomeAnnouncement, HomeEvent } from "@/lib/boards";
-import type { Suggestion } from "@/lib/graph";
+import { displayName, type Suggestion } from "@/lib/graph";
 import type { Post } from "@/lib/posts";
 import { firstName, requireOnboarded } from "@/lib/session";
+import { type CampusPlace, type LinkedCheckin, type MyCheckin, untilIst } from "@/lib/social";
 import { createClient } from "@/lib/supabase/server";
 import styles from "./home.module.css";
 
@@ -25,12 +29,25 @@ async function Home() {
     supabase.rpc("home_announcements", { p_limit: 5 }),
     supabase.rpc("home_events", { p_limit: 5 }),
   ]);
+  const { data: flagRows } = await supabase.from("feature_flags").select("key, enabled").in("key", ["checkin_status", "wanted"]);
+  const on = (k: string) => (flagRows ?? []).some((f) => f.key === k && f.enabled);
+  const checkinsOn = on("checkin_status");
+  const wantedOn = on("wanted");
+  const [{ data: placeData }, { data: myCheckin }, { data: friendsHere }] = checkinsOn
+    ? await Promise.all([
+        supabase.from("campus_places").select("id, name").order("sort_order"),
+        supabase.from("checkins").select("place_id, open_to_meet, expires_at").eq("user_id", profile.id).gt("expires_at", new Date().toISOString()).maybeSingle(),
+        supabase.rpc("linked_checkins"),
+      ])
+    : [{ data: null }, { data: null }, { data: null }];
+  const places = (placeData ?? []) as CampusPlace[];
+  const around = (friendsHere ?? []) as LinkedCheckin[];
   const events = (eventData ?? []) as HomeEvent[];
   const notices = (noticeData ?? []) as HomeAnnouncement[];
   const people = (suggestionData ?? []) as Suggestion[];
   const feed = (feedData ?? []) as Post[];
   const [urls, photos, noticeImages] = await Promise.all([
-    signAvatars([...people.map((p) => p.photo_path), ...feed.map((p) => p.author.photo_path)]),
+    signAvatars([...people.map((p) => p.photo_path), ...feed.map((p) => p.author.photo_path), ...around.map((p) => p.photo_path)]),
     signPostPhotos(feed.map((p) => p.image_path)),
     signAnnouncementImages(notices.map((a) => a.image_path)),
   ]);
@@ -56,6 +73,38 @@ async function Home() {
           <Link href="/wing">wing</Link>. Follow your clubs and departments on <Link href="/boards">Boards</Link>.
         </p>
       </section>
+
+      {checkinsOn && (
+        <section className={styles.next} aria-labelledby="checkin-heading">
+          <h2 id="checkin-heading">Check in</h2>
+          <CheckinCard places={places} mine={(myCheckin as MyCheckin) ?? null} />
+          {around.length > 0 && (
+            <>
+              <h3>Your links on campus</h3>
+              <ul className={linkStyles.people}>
+                {around.map((c) => (
+                  <PersonRow
+                    key={c.id}
+                    id={c.id}
+                    name={displayName(c)}
+                    photoUrl={c.photo_path ? (urls.get(c.photo_path) ?? null) : null}
+                    meta={`${c.place}${c.open_to_meet ? ", open to meet" : ""}, until ${untilIst(c.until)}`}
+                  />
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
+      {wantedOn && (
+        <section className={styles.next} aria-labelledby="wanted-heading">
+          <h2 id="wanted-heading">Wanted</h2>
+          <p>
+            Need a badminton fourth or a study group tonight? <Link href="/wanted">See what people are looking for</Link> or post your own.
+          </p>
+        </section>
+      )}
 
       {events.length > 0 && (
         <section className={styles.next} aria-labelledby="events-heading">

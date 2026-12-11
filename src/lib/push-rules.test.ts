@@ -57,6 +57,16 @@ describe("push rules", () => {
     expect(withPreview).toMatchObject({ title: "Ana Rao", body: "meet at room 204, Budh" });
   });
 
+  it("keeps check-in places off the lock screen unless previews are on, and routes Wanted alerts", () => {
+    const checkin = (prev: boolean) =>
+      render(job("checkin", { notification: { id: "n1", kind: "checkin", payload: { user_id: "u1", place: "Library" }, read: false, pushed: false }, settings: { ...settings, show_private_previews: prev } }));
+    expect(checkin(false).body).not.toContain("Library");
+    expect(checkin(true).body).toContain("Library");
+    expect(decide(job("wanted_interest"), afternoon)).toBe("skip"); // follows the Wanted switch, off by default
+    expect(decide(job("wanted_accepted", { settings: { ...settings, wanted: true } }), afternoon)).toBe("send");
+    expect(render(job("wanted_interest")).url).toBe("/wanted");
+  });
+
   it("compares secrets safely", () => {
     expect(safeEqual("abc", "abc")).toBe(true);
     expect(safeEqual("abc", "abd")).toBe(false);

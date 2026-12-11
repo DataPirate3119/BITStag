@@ -65,6 +65,12 @@ function describe(n: Item): { text: string; href: string } {
       const verb = n.kind === "event_reminder" ? "starts within the hour" : n.kind === "event_updated" ? "was changed" : "was cancelled";
       return { text: `${title} ${verb}.`, href: n.payload.event_id ? `/events/${n.payload.event_id}` : "/boards" };
     }
+    case "checkin":
+      return { text: `${who} is at ${String(n.payload.place ?? "a campus spot")} and open to meet.`, href: "/" };
+    case "wanted_interest":
+      return { text: `${who} is interested in your Wanted post.`, href: "/wanted" };
+    case "wanted_accepted":
+      return { text: `${who} accepted your interest in their Wanted post. You're now linked.`, href: from ? `/u/${from}` : "/wanted" };
     default:
       return { text: "You have a new notification.", href: "/notifications" };
   }
