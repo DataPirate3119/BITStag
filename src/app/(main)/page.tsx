@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { NudgeCard } from "@/components/NudgeCard";
+import { Suggestions } from "@/components/graph/Suggestions";
+import { signAvatars } from "@/lib/avatars";
+import type { Suggestion } from "@/lib/graph";
 import { firstName, requireOnboarded } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import styles from "./home.module.css";
@@ -8,7 +11,12 @@ import styles from "./home.module.css";
 async function Home() {
   const profile = await requireOnboarded();
   const supabase = await createClient();
-  const { data: nudge } = await supabase.rpc("next_profile_nudge");
+  const [{ data: nudge }, { data: suggestionData }] = await Promise.all([
+    supabase.rpc("next_profile_nudge"),
+    supabase.rpc("suggestions", { p_limit: 6 }),
+  ]);
+  const people = (suggestionData ?? []) as Suggestion[];
+  const urls = await signAvatars(people.map((p) => p.photo_path));
 
   return (
     <>
@@ -31,6 +39,8 @@ async function Home() {
           <Link href="/wing">wing</Link>.
         </p>
       </section>
+
+      <Suggestions people={people} urls={urls} />
     </>
   );
 }
