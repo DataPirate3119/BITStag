@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { blockUser, saveNote, unlinkUser } from "@/app/(main)/link-actions";
+import { ReportForm } from "@/components/safety/ReportForm";
 import { HOW_WE_MET_TAGS, tagLabel } from "@/lib/linking";
 import styles from "./linking.module.css";
 
@@ -78,7 +79,7 @@ function NoteEditor({ linkId, note, onDone }: { linkId: string; note: Note; onDo
 /** Link, note, unlink and block controls on someone else's profile. */
 export function RelationPanel({ userId, name, rel }: { userId: string; name: string; rel: Relation }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"idle" | "note" | "unlink" | "block">("idle");
+  const [mode, setMode] = useState<"idle" | "note" | "unlink" | "block" | "report">("idle");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const link = rel.link;
@@ -179,6 +180,9 @@ export function RelationPanel({ userId, name, rel }: { userId: string; name: str
           </div>
         </div>
       )}
+      {mode === "report" && (
+        <ReportForm kind="user" target={userId} name={name} onClose={() => setMode("idle")} />
+      )}
       {error && <p className="error-text">{error}</p>}
 
       {mode === "idle" && (
@@ -190,6 +194,9 @@ export function RelationPanel({ userId, name, rel }: { userId: string; name: str
           )}
           <button type="button" className={`btn btn-quiet btn-small ${styles.danger}`} onClick={() => setMode("block")}>
             Block
+          </button>
+          <button type="button" className={`btn btn-quiet btn-small ${styles.danger}`} onClick={() => setMode("report")}>
+            Report
           </button>
         </div>
       )}

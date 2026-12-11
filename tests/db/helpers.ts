@@ -41,12 +41,17 @@ export function setupTestDb() {
     },
 
     /** Run queries as a signed-in user (role authenticated). */
-    async as(userId: string) {
+    async as(userId: string, extraClaims: Record<string, unknown> = {}) {
       await client.query("reset role");
       await client.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({ sub: userId, role: "authenticated" }),
+        JSON.stringify({ sub: userId, role: "authenticated", aal: "aal1", ...extraClaims }),
       ]);
       await client.query("set local role authenticated");
+    },
+
+    /** Signed in with a second factor (needed for admin and moderator powers). */
+    async asMfa(userId: string) {
+      await db.as(userId, { aal: "aal2" });
     },
 
     /** Run queries as the anonymous API role. */

@@ -109,3 +109,23 @@ mailing list, export it to CSV with the same two column names first.
   to Vercel. The SDK is added with PII scrubbing when the first screens land.
 - **Custom domain:** add it in Vercel, then update Supabase Site URL and the
   Google OAuth redirect list.
+
+## Make yourself the admin
+
+Roles are data, not schema, so this is the one thing you add by hand in the
+Supabase SQL editor (do it on production, and on staging if you want to try
+the admin area there). Sign in to BITStag once first, then run, with your own
+address:
+
+```sql
+insert into public.user_roles (user_id, role)
+select id, 'admin' from auth.users where email = 'your-address@pilani.bits-pilani.ac.in';
+```
+
+Then open Settings → "Open the admin area" (or `/admin`). The first time, it
+shows a QR code: scan it with an authenticator app (Google Authenticator,
+Microsoft Authenticator, 1Password…) and enter the 6-digit code. After that,
+each new sign-in asks for a code before the admin area opens. Admin powers do
+not work in the database without this second step.
+
+Moderators are added from the admin area (Users → a person → Make moderator).

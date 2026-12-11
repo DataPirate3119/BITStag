@@ -86,7 +86,10 @@ describe("RLS coverage", () => {
     expect(await db.count("update public.feature_flags set enabled = true where key = 'wanted'")).toBe(0);
     await db.asAdminDb();
     await db.query("insert into public.user_roles (user_id, role) values ($1, 'admin')", [user]);
+    // The role alone is not enough: staff powers need a second factor.
     await db.as(user);
+    expect(await db.count("update public.feature_flags set enabled = true where key = 'wanted'")).toBe(0);
+    await db.asMfa(user);
     expect(await db.count("update public.feature_flags set enabled = true where key = 'wanted'")).toBe(1);
   });
 });
