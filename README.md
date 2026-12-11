@@ -4,7 +4,7 @@ Find and connect with anyone on the BITS Pilani campus. A mobile-first web app
 (installable PWA) on Next.js + Supabase. The full product brief lives outside
 the repo; this README covers how the code is organised and how to run it.
 
-**Status:** Phase 5 merged (links lists, connection finder, suggestions, constellation), plus the automatic student list check. Phases 0 to 5 are merged.
+**Status:** Phase 6 (chat between linked people, notification feed, Web Push with quiet hours and per-type switches). Phases 0 to 5 are merged.
 
 ## Stack
 
@@ -18,7 +18,8 @@ the repo; this README covers how the code is organised and how to run it.
 ```
 src/app/                 routes (placeholder home, /offline, manifest)
 src/lib/                 shared code (env, Supabase clients, identity rules, feature flags)
-public/sw.js             service worker (offline shell; push arrives in Phase 6)
+public/sw.js             service worker (offline shell, Web Push display and taps)
+supabase/functions/      send-push Edge Function (deployed by the db-deploy workflow)
 supabase/migrations/     the schema, in order. The ONLY way the database changes
 supabase/seed.sql        fictional local/staging data (2099 batch accounts)
 supabase/seed-data/      boards.csv: 43 clubs and 18 departments (source for migration 0800)

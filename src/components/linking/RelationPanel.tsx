@@ -98,7 +98,12 @@ export function RelationPanel({ userId, name, rel }: { userId: string; name: str
       <div className={styles.row}>
         {rel.wingies && <span className={styles.pill}>Wingies</span>}
         {link ? (
-          <span className={`${styles.pill} ${styles.pillAccent}`}>Linked</span>
+          <>
+            <span className={`${styles.pill} ${styles.pillAccent}`}>Linked</span>
+            <Link href={`/chats/${userId}`} className="btn btn-primary btn-small">
+              Message {name}
+            </Link>
+          </>
         ) : (
           <Link href={`/link/${userId}`} className="btn btn-primary btn-small">
             Link with {name}

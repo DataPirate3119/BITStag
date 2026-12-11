@@ -1,6 +1,6 @@
 name: Deploy database migrations
 
-# Applies committed migrations. When a merge to main changes
+# Applies committed migrations, then deploys the send-push Edge Function. When a merge to main changes
 # supabase/migrations, staging is migrated first, then production is queued
 # straight after. The "production" environment requires an approval, so GitHub
 # asks the owner to approve it. This keeps production from falling behind the
@@ -10,7 +10,7 @@ name: Deploy database migrations
 on:
   push:
     branches: [main]
-    paths: ["supabase/migrations/**"]
+    paths: ["supabase/migrations/**", "supabase/functions/**", "scripts/deploy-push-function.sh"]
   workflow_dispatch:
     inputs:
       environment:
@@ -44,6 +44,8 @@ jobs:
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - run: supabase db push --dry-run
       - run: supabase db push
+      - name: Deploy the push function
+        run: bash scripts/deploy-push-function.sh
 
   # Merge to main: staging first.
   staging:
@@ -65,8 +67,10 @@ jobs:
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - run: supabase db push --dry-run
       - run: supabase db push
+      - name: Deploy the push function
+        run: bash scripts/deploy-push-function.sh
 
-  # Then production, after the environment's required approval.
+  # Then production (if the environment requires an approval, GitHub asks for it).
   production:
     if: github.event_name == 'push'
     needs: staging
@@ -87,3 +91,5 @@ jobs:
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - run: supabase db push --dry-run
       - run: supabase db push
+      - name: Deploy the push function
+        run: bash scripts/deploy-push-function.sh

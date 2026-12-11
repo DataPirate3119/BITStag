@@ -107,9 +107,12 @@ mailing list, export it to CSV with the same two column names first.
 
 ## 6. Later phases (listed here so nothing is forgotten)
 
-- **Web Push (Phase 6):** `npx web-push generate-vapid-keys`; put the public key
-  in `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and the private key in Supabase Edge
-  Function secrets as `VAPID_PRIVATE_KEY`.
+- **Web Push (Phase 6):** automatic, nothing to do. On each deploy the
+  db-deploy workflow creates the VAPID keys once (stored only as Edge Function
+  secrets), deploys the `send-push` function, and calls it once so it
+  registers itself with the database. The database calls it through `pg_net`
+  for each new notification, and `pg_cron` sends quiet-hours summaries every
+  30 minutes. Both extensions are available on the free plan.
 - **Sentry (confirmed in the brief):** create a project, then add `SENTRY_DSN`
   to Vercel. The SDK is added with PII scrubbing when the first screens land.
 - **Custom domain:** add it in Vercel, then update Supabase Site URL and the
