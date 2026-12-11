@@ -153,3 +153,30 @@ describe("automatic check against the student list", () => {
     expect(rows).toEqual([{ list_name: "Riya Sharma", list_student_id: s.sid, reason: "name_mismatch" }]);
   });
 });
+
+describe("renaming after verification", () => {
+  it("sends a verified profile renamed to a name off the list back to the admin", async () => {
+    await useDirectory();
+    const admin = await makeAdmin();
+    const s = await newStudent("Riya Sharma");
+    await importRows(admin, [{ student_id: s.sid, name: "Riya Sharma", email: s.email }]);
+    expect(await onboard(s.id, s.sid, "Riya Sharma")).toEqual({ ok: true, verification: "verified" });
+    // A nickname that still matches stays verified.
+    await db.as(s.id);
+    await db.query("update public.profiles set display_name = 'Riya' where id = $1", [s.id]);
+    expect(await verification(s.id)).toBe("verified");
+    // Someone else's name does not.
+    await db.as(s.id);
+    await db.query("update public.profiles set display_name = 'Aditi Verma' where id = $1", [s.id]);
+    expect(await verification(s.id)).toBe("pending_review");
+    expect(await openReviews(s.id)).toEqual([{ reason: "name_mismatch" }]);
+  });
+
+  it("no longer lets a matching Google name cover a different display name", async () => {
+    await useDirectory();
+    const admin = await makeAdmin();
+    const s = await newStudent("Riya Sharma");
+    await importRows(admin, [{ student_id: s.sid, name: "Riya Sharma", email: s.email }]);
+    expect(await onboard(s.id, s.sid, "Aditi Verma")).toEqual({ ok: true, verification: "pending_review" });
+  });
+});
