@@ -75,9 +75,8 @@ end
 $$;
 grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
 
--- Supabase grants the API roles table privileges in "public" by default and
--- relies on RLS. Mirror that so the tests exercise the same setup.
+-- Supabase projects created since late 2026 do NOT grant the API roles any
+-- table privileges in "public" by default (older ones did). Our hosted
+-- projects are the new kind, so the shim leaves the defaults out too: the
+-- migrations must grant what they need (20261216000100_explicit_api_grants).
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
