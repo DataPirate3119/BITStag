@@ -41,6 +41,8 @@ export const KIND_SETTING: Record<string, SettingKey | null> = {
   new_link: "new_links",
   intro_request: "intro_requests",
   announcement: "announcements",
+  intro_accepted: "intro_requests",
+  intro_not_accepted: "intro_requests",
   event_reminder: "event_reminders",
   event_updated: "event_reminders",
   event_cancelled: "event_reminders",
@@ -140,6 +142,14 @@ export function render(job: PushJob): PushMessage {
       return { title: "Board key disabled", body: "A board's secret key had too many wrong tries.", url: "/admin/boards", tag: "admin-key" };
     case "board_without_coordinator":
       return { title: "Board needs a coordinator", body: "A board lost its only coordinator.", url: "/admin", tag: "admin-board" };
+    case "intro_request":
+      return n.payload.role === "target"
+        ? { title: "Introduction", body: `${who} would like to meet you.`, url: "/intros", tag: `intro-${n.payload.request_id ?? n.id}` }
+        : { title: "Introduction", body: `${who} asked you for an introduction.`, url: "/intros", tag: `intro-${n.payload.request_id ?? n.id}` };
+    case "intro_accepted":
+      return { title: "Introduction accepted", body: `You're now linked with ${who}.`, url: from ? `/u/${from}` : "/intros", tag: `intro-${n.payload.request_id ?? n.id}` };
+    case "intro_not_accepted":
+      return { title: "Introduction", body: "Your introduction request was not accepted.", url: "/intros", tag: `intro-${n.payload.request_id ?? n.id}` };
     case "board_chat": {
       const board = typeof n.payload.board_name === "string" ? n.payload.board_name : "A board";
       const id = typeof n.payload.board_id === "string" && /^[0-9a-f-]{36}$/.test(n.payload.board_id) ? n.payload.board_id : null;

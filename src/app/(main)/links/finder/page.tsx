@@ -61,6 +61,8 @@ async function Finder({
   const q = param(sp.q)?.slice(0, 60);
 
   const supabase = await createClient();
+  const { data: introFlag } = await supabase.from("feature_flags").select("enabled").eq("key", "intro_requests");
+  const introsOn = Boolean(introFlag?.[0]?.enabled);
   const names = async (id: string | undefined) => {
     if (!id) return null;
     const { data } = await supabase.rpc("get_profile", { p_user: id });
@@ -161,7 +163,7 @@ async function Finder({
       )}
 
       {!pick && to && (
-        <FinderRun key={`${from ?? "me"}-${to}`} to={to} from={from ?? null} />
+        <FinderRun key={`${from ?? "me"}-${to}`} to={to} from={from ?? null} introsOn={introsOn && !from} />
       )}
     </>
   );

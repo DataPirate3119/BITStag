@@ -38,7 +38,7 @@ async function Links({
     await Promise.all([
       supabase.rpc("my_links", { p_limit: PAGE + 1, p_offset: page * PAGE }),
       supabase.rpc("my_blocks"),
-      supabase.from("profiles").select("links_hidden").eq("id", me.id).single(),
+      supabase.from("profiles").select("links_hidden, receive_intros").eq("id", me.id).single(),
     ]);
   let links = (rows ?? []) as LinkRow[];
   const hasMore = links.length > PAGE;
@@ -114,6 +114,12 @@ async function Links({
           value={Boolean(settings?.links_hidden)}
           title="Hide my links list and count"
           description="Others won't see who you're linked with or how many links you have, and you won't appear in their wing lists or connection paths."
+        />
+        <SettingSwitch
+          setting="receiveIntros"
+          value={settings?.receive_intros !== false}
+          title="Take introduction requests"
+          description="People can ask you to introduce them to someone you're linked with, or ask to be introduced to you. Turn off to stop all new requests."
         />
       </section>
 

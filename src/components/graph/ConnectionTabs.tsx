@@ -5,6 +5,7 @@ const TABS = [
   { href: "/links", label: "My links" },
   { href: "/links/finder", label: "Find a connection" },
   { href: "/links/map", label: "Constellation" },
+  { href: "/intros", label: "Introductions" },
 ] as const;
 
 /** Sub-navigation for the Links tab. `current` is the page being shown. */

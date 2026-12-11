@@ -72,3 +72,27 @@ export function displayName(p: { name: string | null; is_me?: boolean }) {
   if (p.is_me) return "You";
   return p.name ?? "Name hidden";
 }
+
+export type IntroCard = PersonCard;
+export type MyIntros = {
+  incoming: { id: string; message: string; created_at: string; expires_at: string; requester: IntroCard; chain: IntroCard[] }[];
+  to_pass: { id: string; message: string; created_at: string; expires_at: string; requester: IntroCard; next: IntroCard; target: IntroCard }[];
+  sent: { id: string; message: string; created_at: string; expires_at: string; status: string; target: IntroCard }[];
+};
+
+/** The people between me and the target, if this finder result can carry an intro (1 to 3 links in between, no wing ties). */
+export function introChain(result: FinderResult): string[] | null {
+  if (result.status !== "found") return null;
+  const { steps, hops } = result;
+  if (!steps[0]?.is_me || steps.length < 3 || steps.length > 5) return null;
+  if (hops.some((h) => h.kind !== "link")) return null;
+  return steps.slice(1, -1).map((s) => s.id);
+}
+
+export const INTRO_STATUS: Record<string, string> = {
+  pending: "Waiting",
+  accepted: "Accepted",
+  not_accepted: "Not accepted",
+  expired: "Expired",
+  cancelled: "Cancelled",
+};
