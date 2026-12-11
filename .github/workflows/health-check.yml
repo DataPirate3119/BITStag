@@ -1,0 +1,35 @@
+name: Production health check
+
+# Checks the live site after every production deploy, after every database
+# deploy, and every 6 hours. It fails (and GitHub emails the repo owner) when
+# a page is down or the production database is behind the deployed app.
+on:
+  deployment_status:
+  workflow_run:
+    workflows: ["Deploy database migrations"]
+    types: [completed]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # For deployment events, only Vercel's finished production deploys.
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    env:
+      SITE: https://bits-tag.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check pages and database schema
+        run: bash scripts/health-check.sh "$SITE"
