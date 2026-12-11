@@ -4,7 +4,7 @@ Find and connect with anyone on the BITS Pilani campus. A mobile-first web app
 (installable PWA) on Next.js + Supabase. The full product brief lives outside
 the repo; this README covers how the code is organised and how to run it.
 
-**Status:** Phase 7 (posts: one photo and a caption, public or linked-only, on profiles and a Home feed from your links). Phases 0 to 6 are merged.
+**Status:** Phase 8 (security pass; core ready for the Pilani pilot). See docs/security-review-phase8.md. Phases 0 to 7 are merged.
 
 ## Stack
 
