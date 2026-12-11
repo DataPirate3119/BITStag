@@ -1,0 +1,393 @@
+/* ---- The claim stub: code above the perforation, QR below ---- */
+.stub {
+  position: relative;
+  margin: var(--space-6) 0;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 0 var(--color-line), 0 18px 40px -28px rgb(42 28 18 / 0.45);
+}
+
+.stubLabel {
+  color: var(--color-muted);
+  font-size: 0.95rem;
+}
+
+.perforation {
+  position: relative;
+  height: 0;
+  margin: var(--space-6) calc(-1 * var(--space-6));
+  border-top: 2px dashed var(--color-line);
+}
+
+/* Notches cut out of both edges where the stub would tear. */
+.perforation::before,
+.perforation::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-ground);
+}
+.perforation::before {
+  left: -11px;
+}
+.perforation::after {
+  right: -11px;
+}
+
+/* ---- Rolling digits ---- */
+.code {
+  display: flex;
+  gap: 0.08em;
+  margin: var(--space-2) 0 var(--space-4);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(2.8rem, 15vw, 4.2rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.code .gap {
+  width: 0.3em;
+}
+
+.digit {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+}
+
+.reel {
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--motion-slow) var(--ease-out);
+}
+
+.reel span {
+  height: 1em;
+  text-align: center;
+}
+
+.stubActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.qr {
+  display: grid;
+  place-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.qr > div {
+  width: min(240px, 70vw);
+  aspect-ratio: 1;
+  padding: 10px;
+  background: #ffffff;
+  border-radius: var(--radius-md);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.qr p {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  max-width: 30ch;
+}
+
+/* ---- Settings rows ---- */
+.setting {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.setting input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  accent-color: var(--color-primary);
+  flex: none;
+}
+
+.setting small {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+/* ---- Code entry ---- */
+.codeInput {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 2rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.status {
+  min-height: 1.4em;
+}
+
+/* ---- The linked moment: two tags slide together and a thread draws ---- */
+.moment {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin: var(--space-8) 0 var(--space-6);
+}
+
+.momentTag {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 1.8rem;
+  box-shadow: 0 0 0 4px var(--color-support);
+}
+
+.momentTag img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.momentTag:first-child {
+  animation: in-left var(--motion-slow) var(--ease-out) both;
+}
+.momentTag:last-child {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  animation: in-right var(--motion-slow) var(--ease-out) both;
+}
+
+.thread {
+  width: 96px;
+  height: 40px;
+  overflow: visible;
+}
+
+.thread path {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: draw 600ms 260ms var(--ease-out) forwards;
+}
+
+@keyframes in-left {
+  from {
+    transform: translateX(-60px);
+    opacity: 0;
+  }
+}
+@keyframes in-right {
+  from {
+    transform: translateX(60px);
+    opacity: 0;
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread path {
+    stroke-dashoffset: 0;
+  }
+}
+
+.momentTitle {
+  text-align: center;
+  margin-bottom: var(--space-2);
+}
+
+.momentText {
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.centerActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+/* ---- Scanner ---- */
+.scanner {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 420px;
+  margin: var(--space-6) auto;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #1b1410;
+}
+
+.scanner video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Corner brackets for aiming. */
+.scanner::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 9999px rgb(27 20 16 / 0.35);
+  outline: 3px solid rgb(255 255 255 / 0.85);
+  pointer-events: none;
+}
+
+/* ---- Lists ---- */
+.people {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+
+.person a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.personName {
+  font-weight: 700;
+}
+
+.personMeta {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.mini {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--color-support);
+  color: var(--color-on-support);
+  font-weight: 800;
+}
+
+.mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.note {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--color-muted);
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border-radius: 999px;
+  background: var(--color-support);
+  color: var(--color-on-support);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pillAccent {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* ---- Relationship panel on a profile ---- */
+.panel {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-6);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.danger {
+  color: var(--color-danger);
+}
+
+.confirm {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1.5px var(--color-line);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.section {
+  margin-top: var(--space-8);
+}
+
+.section > h2 {
+  margin-bottom: var(--space-2);
+}
+
+.lead {
+  color: var(--color-muted);
+}

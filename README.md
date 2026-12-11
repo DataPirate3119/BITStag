@@ -4,7 +4,7 @@ Find and connect with anyone on the BITS Pilani campus. A mobile-first web app
 (installable PWA) on Next.js + Supabase. The full product brief lives outside
 the repo; this README covers how the code is organised and how to run it.
 
-**Status:** Phase 2 (visibility engine, profile view, search). Phases 0 and 1 are merged.
+**Status:** Phase 3 (BITStag codes, QR, linking, unlink, block, how-we-met notes, wings). Phases 0 to 2 are merged.
 
 ## Stack
 
