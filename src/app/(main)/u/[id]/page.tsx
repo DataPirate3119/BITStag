@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PostGrid } from "@/components/posts/PostGrid";
+import type { Post } from "@/lib/posts";
 import { ProfileLinks } from "@/components/graph/ProfileLinks";
 import linking from "@/components/linking/linking.module.css";
 import {
@@ -8,7 +10,7 @@ import {
   type Relation,
 } from "@/components/linking/RelationPanel";
 import { ProfileView } from "@/components/profile/ProfileView";
-import { signAvatars } from "@/lib/avatars";
+import { signAvatars, signPostPhotos } from "@/lib/avatars";
 import type { ProfileLinks as LinksData } from "@/lib/graph";
 import type { PublicProfile } from "@/lib/public-profile";
 import { firstName, requireOnboarded } from "@/lib/session";
@@ -40,6 +42,7 @@ function Unavailable() {
 }
 
 const LINKS_PAGE = 30;
+const POSTS_PAGE = 30;
 
 async function Profile({
   params,
@@ -53,8 +56,12 @@ async function Profile({
   if (!UUID.test(id)) return <Unavailable />;
   const sp = await searchParams;
   const lp = Math.max(0, Math.min(100, Number(sp.lp) || 0));
+  const pb =
+    typeof sp.pb === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?([+-]\d{2}:\d{2}|Z)$/.test(sp.pb)
+      ? sp.pb
+      : null;
   const supabase = await createClient();
-  const [{ data }, { data: relData }, { data: linksData }] = await Promise.all([
+  const [{ data }, { data: relData }, { data: linksData }, { data: postData }] = await Promise.all([
     supabase.rpc("get_profile", { p_user: id }),
     supabase.rpc("relation_details", { p_user: id }),
     supabase.rpc("profile_links", {
@@ -62,7 +69,12 @@ async function Profile({
       p_limit: LINKS_PAGE,
       p_offset: lp * LINKS_PAGE,
     }),
+    supabase.rpc("list_posts", { p_user: id, p_before: pb, p_limit: POSTS_PAGE + 1 }),
   ]);
+  const allPosts = (postData ?? []) as Post[];
+  const posts = allPosts.slice(0, POSTS_PAGE);
+  const olderPosts = allPosts.length > POSTS_PAGE ? posts[posts.length - 1].created_at : null;
+  const postUrls = await signPostPhotos(posts.map((p) => p.image_path));
   const profile = data as PublicProfile | null;
   if (!profile) return <Unavailable />;
   const rel = relData as Relation | { relation: "self" } | null;
@@ -99,6 +111,30 @@ async function Profile({
               Find the chain of links between you and {who}
             </Link>
           </p>
+        </section>
+      )}
+      {(posts.length > 0 || isMe || pb) && (
+        <section className={linking.section} aria-labelledby="posts-heading">
+          <h2 id="posts-heading">Posts</h2>
+          {isMe && (
+            <p>
+              <Link href="/posts/new" className="btn btn-primary btn-small">
+                New post
+              </Link>
+            </p>
+          )}
+          {posts.length === 0 ? (
+            <p className="field-hint">{isMe ? "You haven't shared anything yet." : "No more posts."}</p>
+          ) : (
+            <PostGrid posts={posts} urls={postUrls} />
+          )}
+          {(olderPosts || pb) && (
+            <p style={{ marginTop: "var(--space-3)" }}>
+              {pb && <Link href={`/u/${profile.id}`}>Newest posts</Link>}
+              {pb && olderPosts && " | "}
+              {olderPosts && <Link href={`/u/${profile.id}?pb=${encodeURIComponent(olderPosts)}`}>Older posts</Link>}
+            </p>
+          )}
         </section>
       )}
       {links && (

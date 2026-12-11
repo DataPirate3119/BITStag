@@ -63,6 +63,8 @@ async function Queue() {
             <strong>
               {r.target_kind === "user" ? (
                 <Link href={`/admin/users/${r.target_id}`}>{r.target_label ?? r.target_id}</Link>
+              ) : r.target_kind === "post" ? (
+                <Link href={`/p/${r.target_id}`}>Open the reported post</Link>
               ) : (
                 r.target_id
               )}

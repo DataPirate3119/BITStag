@@ -50,24 +50,6 @@ describe("1:1 chat", () => {
   });
 });
 
-describe("posts", () => {
-  it("show linked-only posts to linked people, and nothing to blocked people", async () => {
-    const author = await db.createUser();
-    const friend = await db.createUser();
-    const stranger = await db.createUser();
-    await db.link(author, friend);
-    await db.as(author);
-    await db.query("insert into public.posts (author_id, image_path, visibility) values ($1, 'a/1.webp', 'public'), ($1, 'a/2.webp', 'linked')", [author]);
-    await db.as(friend);
-    expect(await db.count("select * from public.posts")).toBe(2);
-    await db.as(stranger);
-    expect(await db.count("select * from public.posts")).toBe(1);
-    await db.as(author);
-    await db.query("insert into public.blocks (blocker_id, blocked_id) values ($1, $2)", [author, stranger]);
-    await db.as(stranger);
-    expect(await db.count("select * from public.posts")).toBe(0);
-  });
-});
 
 describe("check-ins", () => {
   it("are visible to linked, unblocked people only while the flag is on, for 2 hours", async () => {

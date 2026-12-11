@@ -64,7 +64,7 @@ describe("RLS coverage", () => {
         "are_linked", "board_is_live", "board_role", "can_post_board_channel", "can_read_board_channel",
         "can_rsvp", "event_board", "flag_enabled", "follows_board", "has_role", "is_admin",
         "is_blocked_between", "is_board_coordinator", "is_board_member", "is_coordinator_of_folder",
-        "is_intro_intermediary", "is_link_participant", "is_staff", "wanted_author", "can_view_avatar_folder",
+        "is_intro_intermediary", "is_link_participant", "is_staff", "wanted_author", "can_view_avatar_folder", "post_visible", "can_view_post_image",
       ].sort(),
     );
   });
