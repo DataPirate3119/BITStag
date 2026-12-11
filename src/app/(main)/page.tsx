@@ -26,8 +26,8 @@ async function Home() {
       <section className={styles.next}>
         <h2>What&apos;s next</h2>
         <p>
-          Search, your BITStag code and linking arrive in the next updates. For now, make your{" "}
-          <Link href="/profile">profile</Link> look like you.
+          <Link href="/search">Find people</Link> by name, branch, bhawan or club. Your BITStag code and linking
+          arrive in the next update. Meanwhile, make your <Link href="/profile">profile</Link> look like you.
         </p>
       </section>
     </>
