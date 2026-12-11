@@ -10,6 +10,8 @@ export const metadata: Metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
   domain: "That Google account is not a BITS Pilani one. Sign in with your @pilani.bits-pilani.ac.in account.",
+  account:
+    "We couldn't set up your BITStag account. Sign in again with your @pilani.bits-pilani.ac.in account, or contact support if this keeps happening.",
   signin: "Sign-in did not finish. Try again, and pick your BITS account when Google asks.",
 };
 

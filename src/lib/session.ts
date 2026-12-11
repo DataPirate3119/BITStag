@@ -30,24 +30,46 @@ export const getSessionUser = cache(async () => {
   return { id: claims.sub as string, email: (claims.email as string | undefined) ?? null };
 });
 
+const PROFILE_COLUMNS =
+  "id, display_name, student_id, id_verification, branch_code, hostel_id, room_number, cgpa, hometown, birthday, photo_path, onboarded_at, status";
+
+/**
+ * The signed-in user's own profile. Null when signed out, or when the account
+ * has no profile and one cannot be created (not an allowed domain).
+ * Throws on a database error, so a failed read shows an error page instead of
+ * sending the user round the sign-in redirects.
+ */
 export const getMyProfile = cache(async (): Promise<MyProfile | null> => {
   const user = await getSessionUser();
   if (!user) return null;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("profiles")
-    .select(
-      "id, display_name, student_id, id_verification, branch_code, hostel_id, room_number, cgpa, hometown, birthday, photo_path, onboarded_at, status",
-    )
-    .eq("id", user.id)
-    .maybeSingle();
+  const read = () => supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", user.id).maybeSingle();
+  let { data, error } = await read();
+  if (error) throw new Error("Could not load your profile");
+  if (!data) {
+    // Accounts made before the database was set up have no profile row yet.
+    const { data: repaired, error: rpcError } = await supabase.rpc("ensure_my_profile");
+    if (rpcError) throw new Error("Could not load your profile");
+    if (repaired !== true) return null;
+    ({ data, error } = await read());
+    if (error) throw new Error("Could not load your profile");
+  }
   return (data as MyProfile | null) ?? null;
 });
+
+/**
+ * Where to go when there is no usable profile. Signed out: /login. Signed in
+ * without a profile: sign out first, because a signed-in visit to /login is
+ * sent home again, which would loop.
+ */
+export async function noProfileRedirect() {
+  return (await getSessionUser()) ? "/auth/signout?error=account" : "/login";
+}
 
 /** For pages inside the app: signed in and onboarded, or sent to the right place. */
 export async function requireOnboarded(): Promise<MyProfile> {
   const profile = await getMyProfile();
-  if (!profile) redirect("/login");
+  if (!profile) redirect(await noProfileRedirect());
   if (!profile.onboarded_at) redirect("/onboarding");
   return profile;
 }
